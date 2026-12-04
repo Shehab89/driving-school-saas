@@ -508,6 +508,8 @@ const nl: Dictionary = {
       schoolSettings: "Instellingen rijschool",
       schoolSettingsHint: "Naam, logo, annuleerregels, lesduur",
       car: "Mijn auto",
+      bookkeeping: "Boekhouding",
+      bookkeepingHint: "Alle facturen, btw en downloads voor je boekhouder",
       reports: "Rapporten",
       groupGrow: "Groeien",
       hire: "Instructeur aannemen",

@@ -510,6 +510,8 @@ const en = {
       schoolSettings: "School settings",
       schoolSettingsHint: "Name, logo, cancellation rules, lesson length",
       car: "My car",
+      bookkeeping: "Bookkeeping",
+      bookkeepingHint: "All invoices, VAT and downloads for your accountant",
       reports: "Reports",
       groupGrow: "Growing",
       hire: "Hire an instructor",

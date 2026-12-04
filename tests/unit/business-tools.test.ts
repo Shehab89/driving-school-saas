@@ -29,7 +29,7 @@ describe("mileage totals", () => {
 
 describe("bookkeeping file", () => {
   const row: JournalRow = {
-    invoice_date: "2026-11-02", invoice_number: "2026-0001", customer_number: "S-001", customer_name: "Anna; de Vries", description: "=Driving lesson",
+    id: "00000000-0000-0000-0000-000000000001", invoice_date: "2026-11-02", invoice_number: "2026-0001", customer_number: "S-001", customer_name: "Anna; de Vries", description: "=Driving lesson",
     net_cents: 5000, vat_rate_bps: 2100, vat_cents: 1050, gross_cents: 6050, currency: "EUR", status: "paid", paid_date: "2026-11-03", method: "ideal",
   };
   it("uses semicolons and decimal commas for Dutch programs, and quotes cells that contain a semicolon", () => {

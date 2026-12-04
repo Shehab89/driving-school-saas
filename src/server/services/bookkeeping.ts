@@ -9,6 +9,7 @@ import { many, one, type Tx } from "@/lib/db";
 import type { Range } from "./reports";
 
 export interface JournalRow {
+  id: string;
   invoice_date: string;
   invoice_number: string;
   customer_number: string;
@@ -30,7 +31,7 @@ export async function salesJournal(tx: Tx, r: Range): Promise<JournalRow[]> {
   const end = DateTime.fromISO(r.to, { zone: r.timezone }).plus({ days: 1 }).startOf("day").toJSDate();
   return many<JournalRow>(
     tx,
-    `SELECT to_char(i.issued_at AT TIME ZONE $3, 'YYYY-MM-DD') AS invoice_date, i.invoice_number, s.student_number AS customer_number,
+    `SELECT i.id, to_char(i.issued_at AT TIME ZONE $3, 'YYYY-MM-DD') AS invoice_date, i.invoice_number, s.student_number AS customer_number,
             COALESCE(i.bill_to_name, '') AS customer_name,
             CASE WHEN i.status = 'void' THEN 'Void: ' || COALESCE(i.void_reason, '')
                  ELSE COALESCE((SELECT string_agg(it.description, '; ' ORDER BY it.id) FROM invoice_items it WHERE it.invoice_id = i.id), '') END AS description,
@@ -104,4 +105,68 @@ function csv(header: string[], rows: Array<Array<string | number | null>>, sep: 
     return s.includes(sep) || /["\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   return (bom ? "﻿" : "") + [header, ...rows].map((r) => r.map(cell).join(sep)).join("\r\n") + "\r\n";
+}
+
+// ---------------------------------------------------------------------------
+// Ledger (Boekhouding page): totals for the period, VAT per rate for the
+// VAT return (btw-aangifte), and what students still owe.
+// ---------------------------------------------------------------------------
+
+export interface LedgerSummary {
+  count: number;
+  voidCount: number;
+  net_cents: number;
+  vat_cents: number;
+  gross_cents: number;
+  paid_cents: number;
+  open_cents: number;
+  /** One line per VAT rate, as the VAT return asks (turnover excl. VAT and the VAT on it). */
+  byRate: Array<{ vat_rate_bps: number; net_cents: number; vat_cents: number }>;
+  /** Received in the period's invoices, per way of paying. */
+  byMethod: Array<{ method: string; gross_cents: number; count: number }>;
+}
+
+export function ledgerSummary(rows: JournalRow[]): LedgerSummary {
+  const live = rows.filter((r) => r.status !== "void");
+  const sum = (xs: JournalRow[], k: "net_cents" | "vat_cents" | "gross_cents") => xs.reduce((a, r) => a + r[k], 0);
+  const paid = live.filter((r) => r.status === "paid");
+  const open = live.filter((r) => r.status === "open" || r.status === "overdue");
+  const rates = new Map<number, { net_cents: number; vat_cents: number }>();
+  for (const r of live.filter((x) => x.status !== "refunded")) {
+    const e = rates.get(r.vat_rate_bps) ?? { net_cents: 0, vat_cents: 0 };
+    e.net_cents += r.net_cents;
+    e.vat_cents += r.vat_cents;
+    rates.set(r.vat_rate_bps, e);
+  }
+  const methods = new Map<string, { gross_cents: number; count: number }>();
+  for (const r of paid) {
+    const m = r.method ?? "other";
+    const e = methods.get(m) ?? { gross_cents: 0, count: 0 };
+    e.gross_cents += r.gross_cents;
+    e.count++;
+    methods.set(m, e);
+  }
+  const counted = live.filter((r) => r.status !== "refunded");
+  return {
+    count: live.length,
+    voidCount: rows.length - live.length,
+    net_cents: sum(counted, "net_cents"),
+    vat_cents: sum(counted, "vat_cents"),
+    gross_cents: sum(counted, "gross_cents"),
+    paid_cents: sum(paid, "gross_cents"),
+    open_cents: sum(open, "gross_cents"),
+    byRate: [...rates].map(([vat_rate_bps, v]) => ({ vat_rate_bps, ...v })).sort((a, b) => b.vat_rate_bps - a.vat_rate_bps),
+    byMethod: [...methods].map(([method, v]) => ({ method, ...v })).sort((a, b) => b.gross_cents - a.gross_cents),
+  };
+}
+
+/** Everything students still owe today, whatever the invoice date (debiteuren). */
+export async function openReceivables(tx: Tx) {
+  return (await one<{ count: number; gross_cents: number; overdue_count: number; overdue_cents: number }>(
+    tx,
+    `SELECT count(*)::int AS count, COALESCE(sum(total_cents), 0)::int AS gross_cents,
+            count(*) FILTER (WHERE status = 'overdue')::int AS overdue_count,
+            COALESCE(sum(total_cents) FILTER (WHERE status = 'overdue'), 0)::int AS overdue_cents
+       FROM invoices WHERE status IN ('open','overdue')`,
+  ))!;
 }

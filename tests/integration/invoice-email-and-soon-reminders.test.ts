@@ -5,6 +5,7 @@ import { deliverNotifications, scheduleLessonReminders, scheduleSoonReminders } 
 import { bookLesson, completeLesson } from "@/server/services/lessons";
 import { recordManualPayment } from "@/server/services/billing";
 import { emailInvoiceToStudent } from "@/server/services/invoices";
+import { salesJournal } from "@/server/services/bookkeeping";
 import { updateStudentPrefs, updateUserPrefs } from "@/server/services/notification-prefs";
 import { asUser, createFixture, setLessonTime, slotAt, type Fixture } from "./helpers";
 
@@ -55,10 +56,23 @@ describe("invoice by e-mail", () => {
     expect(inv!.emailed_at).not.toBeNull();
   });
 
+  it("the school gets one PDF copy of each invoice, and can switch it off", async () => {
+    const copies = await withPlatform((tx) => many<{ to_address: string; status: string }>(tx, `SELECT to_address, status FROM notifications WHERE type = 'invoice_copy' AND payload->>'invoice_id' = $1`, [invoiceId]));
+    expect(copies).toHaveLength(1);
+    // The test school has no e-mail address of its own, so the copy goes to the owner.
+    expect(copies[0]!.to_address).toBe(f.ownerActor.email);
+    await withTenant(f.schoolId, (tx) => tx.query(`UPDATE school_settings SET invoice_copy_email = 'boekhouding@example.com'`));
+    const ledger = await withTenant(f.schoolId, (tx) => salesJournal(tx, { from: "2000-01-01", to: "2100-01-01", timezone: "Europe/Amsterdam" }));
+    expect(ledger.some((r) => r.id === invoiceId)).toBe(true);
+  });
+
   it("the receipt carries the invoice marked as paid", async () => {
     const pay = (await withTenant(f.schoolId, (tx) => one<{ id: string }>(tx, `SELECT id FROM payments WHERE invoice_id = $1`, [invoiceId])))!;
     await withTenant(f.schoolId, (tx) => recordManualPayment(tx, f.owner, pay.id, "cash in the car", "cash"));
-    const receipt = (await send()).find((m) => m.subject.startsWith("Payment received"))!;
+    const sentNow = await send();
+    const receipt = sentNow.find((m) => m.subject.startsWith("Payment received"))!;
+    // The copy was sent with the payment request; paying does not send another.
+    expect(sentNow.filter((m) => m.subject.startsWith("Copy of invoice"))).toHaveLength(0);
     expect(receipt.attachments?.[0]?.content.toString("latin1")).toContain("(BETAALD op");
   });
 
@@ -72,6 +86,25 @@ describe("invoice by e-mail", () => {
     expect(sent[0]!.attachments).toHaveLength(1);
     await expect(withTenant(f.schoolId, (tx) => emailInvoiceToStudent(tx, asUser(f.studentActor), invoiceId))).rejects.toThrow(/not allowed/i);
     await expect(withTenant(f.schoolId, (tx) => emailInvoiceToStudent(tx, asUser(f.instructorActor), invoiceId))).rejects.toThrow(/not allowed/i);
+  });
+
+  it("a new invoice's copy goes to the address the school chose, with the PDF; none when switched off", async () => {
+    await drain();
+    const lesson = await withTenant(f.schoolId, (tx) => bookLesson(tx, f.owner, { studentId: f.studentId, slot: slotAt(f, 2, 11), bookedVia: "staff" }));
+    const past = new Date(Date.now() - 5 * 3600_000);
+    await setLessonTime(f, lesson.id, past, new Date(past.getTime() + 3600_000));
+    await withTenant(f.schoolId, (tx) => completeLesson(tx, f.owner, lesson.id));
+    const copy = (await send()).find((m) => m.subject.startsWith("Copy of invoice"))!;
+    expect(copy.to).toBe("boekhouding@example.com");
+    expect(copy.attachments?.[0]?.contentType).toBe("application/pdf");
+
+    await withTenant(f.schoolId, (tx) => tx.query(`UPDATE school_settings SET invoice_copy = false`));
+    const l2 = await withTenant(f.schoolId, (tx) => bookLesson(tx, f.owner, { studentId: f.studentId, slot: slotAt(f, 2, 13), bookedVia: "staff" }));
+    const p2 = new Date(Date.now() - 9 * 3600_000);
+    await setLessonTime(f, l2.id, p2, new Date(p2.getTime() + 3600_000));
+    await withTenant(f.schoolId, (tx) => completeLesson(tx, f.owner, l2.id));
+    expect((await send()).filter((m) => m.subject.startsWith("Copy of invoice"))).toHaveLength(0);
+    await withTenant(f.schoolId, (tx) => tx.query(`UPDATE school_settings SET invoice_copy = true`));
   });
 
   it("another school cannot e-mail it (RLS)", async () => {
