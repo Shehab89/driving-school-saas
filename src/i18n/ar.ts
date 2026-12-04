@@ -508,6 +508,8 @@ const ar: Dictionary = {
       schoolSettings: "إعدادات المدرسة",
       schoolSettingsHint: "الاسم، الشعار، قواعد الإلغاء، مدة الدرس",
       car: "سيارتي",
+      bookkeeping: "المحاسبة",
+      bookkeepingHint: "كل الفواتير والضريبة وملفات للمحاسب",
       reports: "التقارير",
       groupGrow: "التوسّع",
       hire: "توظيف مدرّب",
@@ -578,6 +580,8 @@ const ar: Dictionary = {
     add: "إضافة",
     removed: "تم الحذف",
     profileTitle: "ملفي الشخصي",
+    emailsTitle: "رسائل البريد لي",
+    lessonSoonEmail: "أرسل لي بريدًا قبل كل درس بـ{minutes} دقيقة (الطالب، الوقت، مكان اللقاء)",
     lesson: {
       editPrice: "تعديل السعر",
       newPrice: "السعر الجديد ({currency})",

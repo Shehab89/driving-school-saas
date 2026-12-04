@@ -29,6 +29,7 @@ export default async function MorePage() {
       { href: "/admin/billing", key: "instructor.solo.paymentSettings" },
       { href: "/admin/vehicles", key: "instructor.solo.car" },
       { href: "/admin/settings#brand", key: "instructor.solo.brand", hint: "instructor.solo.brandHint" },
+      { href: "/admin/bookkeeping", key: "instructor.solo.bookkeeping", hint: "instructor.solo.bookkeepingHint" },
       { href: "/admin/reports", key: "instructor.solo.reports" },
     ]],
     ["instructor.solo.groupGrow", [

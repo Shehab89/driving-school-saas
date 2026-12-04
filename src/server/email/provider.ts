@@ -15,6 +15,8 @@ export interface EmailMessage {
   /** Provider-side idempotency so a retried job never sends twice. */
   idempotencyKey?: string;
   tags?: Record<string, string>;
+  /** Files sent with the e-mail, such as the invoice PDF. */
+  attachments?: Array<{ filename: string; content: Buffer; contentType: string }>;
 }
 
 export interface EmailProvider {
@@ -53,6 +55,7 @@ class ResendProvider implements EmailProvider {
         html: msg.html,
         text: msg.text,
         replyTo: msg.replyTo,
+        attachments: msg.attachments?.map((a) => ({ filename: a.filename, content: a.content, contentType: a.contentType })),
         tags: msg.tags ? Object.entries(msg.tags).map(([name, value]) => ({ name, value: value.replace(/[^a-zA-Z0-9_-]/g, "_") })) : undefined,
       },
       msg.idempotencyKey ? { idempotencyKey: msg.idempotencyKey } : undefined,

@@ -508,6 +508,8 @@ const nl: Dictionary = {
       schoolSettings: "Instellingen rijschool",
       schoolSettingsHint: "Naam, logo, annuleerregels, lesduur",
       car: "Mijn auto",
+      bookkeeping: "Boekhouding",
+      bookkeepingHint: "Alle facturen, btw en downloads voor je boekhouder",
       reports: "Rapporten",
       groupGrow: "Groeien",
       hire: "Instructeur aannemen",
@@ -578,6 +580,8 @@ const nl: Dictionary = {
     add: "Toevoegen",
     removed: "Verwijderd",
     profileTitle: "Mijn profiel",
+    emailsTitle: "E-mails aan mij",
+    lessonSoonEmail: "Mail mij {minutes} minuten voor elke les (leerling, tijd, ophaalplek)",
     lesson: {
       editPrice: "Prijs wijzigen",
       newPrice: "Nieuwe prijs ({currency})",

@@ -510,6 +510,8 @@ const en = {
       schoolSettings: "School settings",
       schoolSettingsHint: "Name, logo, cancellation rules, lesson length",
       car: "My car",
+      bookkeeping: "Bookkeeping",
+      bookkeepingHint: "All invoices, VAT and downloads for your accountant",
       reports: "Reports",
       groupGrow: "Growing",
       hire: "Hire an instructor",
@@ -580,6 +582,8 @@ const en = {
     add: "Add",
     removed: "Removed",
     profileTitle: "My profile",
+    emailsTitle: "E-mails to me",
+    lessonSoonEmail: "E-mail me {minutes} minutes before each lesson (student, time, meeting place)",
     lesson: {
       editPrice: "Edit price",
       newPrice: "New price ({currency})",

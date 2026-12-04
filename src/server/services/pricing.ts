@@ -73,6 +73,7 @@ export async function setLessonPrice(tx: Tx, p: Principal, lessonId: string, pri
           currency: lesson.currency,
           due_date: payment.due_date,
           invoice_number: payment.invoice_number,
+          invoice_id: payment.invoice_id,
           pay_url: payUrl(payment.pay_token),
           price_updated: true,
         },

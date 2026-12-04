@@ -134,6 +134,7 @@ export async function purchasePackage(tx: Tx, p: Principal, args: { studentId: s
       amount_cents: payment.amount_cents,
       currency: payment.currency,
       invoice_number: invoiceNumber,
+      invoice_id: invoiceId,
       pay_url: payUrl(payment.pay_token),
     },
     dedupeKey: `payment_request:${payment.id}`,

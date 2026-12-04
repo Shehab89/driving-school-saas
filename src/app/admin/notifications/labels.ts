@@ -22,6 +22,10 @@ export const MESSAGE_TYPE: Record<string, string> = {
   feedback_received: ptKey("New feedback"),
   slot_opened: ptKey("Earlier time free"),
   announcement: ptKey("Message to students"),
+  invoice_sent: ptKey("Invoice e-mailed"),
+  lesson_starting_soon: ptKey("Lesson starts soon (student)"),
+  instructor_lesson_soon: ptKey("Lesson starts soon (instructor)"),
+  invoice_copy: ptKey("Invoice copy to the school"),
   password_reset: ptKey("Password reset"),
   password_changed: ptKey("Password changed"),
 };

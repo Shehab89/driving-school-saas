@@ -115,7 +115,7 @@ export async function createInvoiceAndPaymentForLesson(tx: Tx, p: Principal, ctx
   );
   if (existing) return existing;
 
-  const { payment, invoiceNumber } = await createInvoiceWithPayment(tx, p, ctx, {
+  const { payment, invoiceId, invoiceNumber } = await createInvoiceWithPayment(tx, p, ctx, {
     studentId: lesson.student_id,
     lessonId: lesson.id,
     kind: "lesson",
@@ -138,6 +138,7 @@ export async function createInvoiceAndPaymentForLesson(tx: Tx, p: Principal, ctx
       currency: payment.currency,
       due_date: payment.due_date,
       invoice_number: invoiceNumber,
+      invoice_id: invoiceId,
       pay_url: payUrl(payment.pay_token),
     },
     dedupeKey: `payment_request:${payment.id}`,
@@ -148,7 +149,7 @@ export async function createInvoiceAndPaymentForLesson(tx: Tx, p: Principal, ctx
 
 export async function createCancellationFeeInvoice(tx: Tx, p: Principal, ctx: SchoolSchedulingContext, lesson: LessonRow) {
   const fee = ctx.settings.late_cancellation_fee_cents;
-  const { payment, invoiceNumber } = await createInvoiceWithPayment(tx, p, ctx, {
+  const { payment, invoiceId, invoiceNumber } = await createInvoiceWithPayment(tx, p, ctx, {
     studentId: lesson.student_id,
     lessonId: lesson.id,
     kind: "cancellation_fee",
@@ -163,7 +164,7 @@ export async function createCancellationFeeInvoice(tx: Tx, p: Principal, ctx: Sc
     studentId: lesson.student_id,
     lessonId: lesson.id,
     paymentId: payment.id,
-    payload: { amount_cents: fee, currency: payment.currency, due_date: payment.due_date, invoice_number: invoiceNumber, pay_url: payUrl(payment.pay_token), is_cancellation_fee: true },
+    payload: { amount_cents: fee, currency: payment.currency, due_date: payment.due_date, invoice_number: invoiceNumber, invoice_id: invoiceId, pay_url: payUrl(payment.pay_token), is_cancellation_fee: true },
     dedupeKey: `payment_request:${payment.id}`,
   });
   await audit(tx, p, "payment.cancellation_fee", "payment", payment.id, { lesson_id: lesson.id });
@@ -214,7 +215,7 @@ async function settle(tx: Tx, p: Principal, payment: PaymentRow, extra: { provid
     studentId: payment.student_id,
     lessonId: payment.lesson_id,
     paymentId: payment.id,
-    payload: { amount_cents: payment.amount_cents, currency: payment.currency, reference: payment.reference },
+    payload: { amount_cents: payment.amount_cents, currency: payment.currency, reference: payment.reference, invoice_id: payment.invoice_id },
     dedupeKey: `payment_succeeded:${payment.id}`,
   });
 }
@@ -374,7 +375,7 @@ async function markRefunded(tx: Tx, p: Principal, payment: PaymentRow) {
 export async function createBookingInvoice(tx: Tx, p: Principal, ctx: SchoolSchedulingContext, lesson: LessonRow) {
   const lessonDay = DateTime.fromJSDate(lesson.start_time, { zone: ctx.timezone }).toISODate()!;
   const normalDue = DateTime.now().setZone(ctx.timezone).plus({ days: ctx.settings.payment_due_days }).toISODate()!;
-  const { payment, invoiceNumber } = await createInvoiceWithPayment(tx, p, ctx, {
+  const { payment, invoiceId, invoiceNumber } = await createInvoiceWithPayment(tx, p, ctx, {
     studentId: lesson.student_id,
     lessonId: lesson.id,
     kind: "lesson",
@@ -397,6 +398,7 @@ export async function createBookingInvoice(tx: Tx, p: Principal, ctx: SchoolSche
       currency: payment.currency,
       due_date: payment.due_date,
       invoice_number: invoiceNumber,
+      invoice_id: invoiceId,
       pay_url: payUrl(payment.pay_token),
     },
     dedupeKey: `payment_request:${payment.id}`,

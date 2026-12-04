@@ -6,11 +6,29 @@ import { Flash, sp, type SearchParams } from "@/components/ui";
 import { CalendarSyncCard } from "@/components/calendar-sync";
 import { currentFeedUrl } from "@/server/services/calendar-feed";
 import { requireInstructorProfile } from "../data";
+import { requireSchoolActor } from "@/server/auth/session";
+import { userPrincipal } from "@/server/principal";
+import { parseUserPrefs, updateUserPrefs } from "@/server/services/notification-prefs";
+import { runAction } from "@/server/web";
+import { getI18n } from "@/i18n/server";
+
+async function savePrefs(fd: FormData) {
+  "use server";
+  const { t } = await getI18n();
+  await runAction(async () => {
+    const actor = await requireSchoolActor();
+    await withTenant(actor.schoolId, (tx) => updateUserPrefs(tx, userPrincipal(actor), { lesson_soon: fd.get("lesson_soon") === "on" }));
+  }, { back: "/instructor/profile", okMessage: t("common.saved") });
+}
 
 export default async function InstructorProfile({ searchParams }: { searchParams: SearchParams }) {
   const q = await sp(searchParams);
   const { actor, t, locale } = await requireInstructorProfile();
   const feed = await withTenant(actor.schoolId, (tx) => currentFeedUrl(tx, actor.userId));
+  const mail = await withTenant(actor.schoolId, async (tx) => ({
+    prefs: parseUserPrefs((await one<{ notification_prefs: unknown }>(tx, `SELECT notification_prefs FROM users WHERE id = $1`, [actor.userId]))?.notification_prefs),
+    minutes: (await one<{ m: number }>(tx, `SELECT soon_reminder_minutes AS m FROM school_settings`))?.m ?? 0,
+  }));
   const me = await withTenant(actor.schoolId, (tx) =>
     one<{ first_name: string; last_name: string; email: string | null; phone: string | null; license_categories: string[]; vehicle: string | null }>(
       tx,
@@ -36,6 +54,13 @@ export default async function InstructorProfile({ searchParams }: { searchParams
           <dt>{t("common.vehicle")}</dt><dd>{me?.vehicle ?? t("common.noVehicle")}</dd>
         </dl>
       </section>
+      {mail.minutes > 0 && (
+        <form action={savePrefs} className="card">
+          <strong>{t("instructor.emailsTitle")}</strong>
+          <label className="switch" style={{ marginTop: 8 }}>{t("instructor.lessonSoonEmail", { minutes: mail.minutes })}<input type="checkbox" name="lesson_soon" defaultChecked={mail.prefs.lesson_soon} /></label>
+          <button type="submit" className="sm" style={{ marginTop: 10 }}>{t("common.save")}</button>
+        </form>
+      )}
       <CalendarSyncCard url={feed} back="/instructor/profile" t={t} />
       <Link className="btn block" href="/instructor/availability" style={{ marginBottom: 10 }}>{t("instructor.availabilityTitle")}</Link>
       <Link className="btn block" href="/instructor/mileage" style={{ marginBottom: 10 }}>{t("instructor.mileage.title")}</Link>

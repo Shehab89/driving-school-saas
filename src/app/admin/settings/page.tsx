@@ -37,6 +37,7 @@ async function saveSettings(fd: FormData) {
           travel_speed_kmh: num(fd, "travel_speed_kmh"),
           payment_due_days: num(fd, "payment_due_days"),
           reminder_hours_before: num(fd, "reminder_hours_before"),
+          soon_reminder_minutes: num(fd, "soon_reminder_minutes"),
           auto_payment_request: bool(fd, "auto_payment_request"),
           reschedule_requires_approval: bool(fd, "reschedule_requires_approval"),
           ai_agent_enabled: bool(fd, "ai_agent_enabled"),
@@ -245,6 +246,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Sea
             {numField("travel_speed_kmh", pt("Average speed in town for driving between lessons (km/h)"))}
             {numField("payment_due_days", pt("Payment due after … days"))}
             {numField("reminder_hours_before", pt("Send a reminder … hours before the lesson"))}
+            {numField("soon_reminder_minutes", pt("Short reminder to student and instructor … minutes before (0 = off)"), undefined, { min: 0, max: 180, step: 5 })}
           </div>
           <label className="switch" style={{ marginBottom: 10 }}>{pt("Send a payment request automatically when a lesson is finished")}<input type="checkbox" name="auto_payment_request" defaultChecked={s.auto_payment_request} /></label>
           <label className="switch">{pt("Changes by students need my approval")}<input type="checkbox" name="reschedule_requires_approval" defaultChecked={s.reschedule_requires_approval} /></label>
