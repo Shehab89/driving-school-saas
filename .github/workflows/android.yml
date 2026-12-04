@@ -23,6 +23,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - uses: gradle/actions/setup-gradle@v5
       # The Ubuntu runner already has the Android SDK (ANDROID_HOME); Gradle fetches missing platforms.
       - name: Build test APKs (student, instructor, school)
         working-directory: android
