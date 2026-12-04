@@ -1,13 +1,21 @@
 import { BRAND, markSvg } from "@/lib/brand";
-/** Web app manifests: the two apps install separately on a phone's home screen. */
-export function appManifest(app: "student" | "instructor") {
+export type InstallableApp = "student" | "instructor" | "school";
+const NAMES: Record<InstallableApp, [name: string, short: string, start: string]> = {
+  student: ["DriveDesk Student", "Student", "/student"],
+  instructor: ["DriveDesk Instructor", "Instructor", "/instructor"],
+  school: ["DriveDesk School", "School", "/admin"],
+};
+
+/** Web app manifests: the three apps install separately on a phone's home screen. */
+export function appManifest(app: InstallableApp) {
   const student = app === "student";
+  const [name, short_name, start_url] = NAMES[app];
   return Response.json(
     {
-      id: `/${app}`,
-      name: student ? "DriveDesk Student" : "DriveDesk Instructor",
-      short_name: student ? "Student" : "Instructor",
-      start_url: `/${app}`,
+      id: start_url,
+      name,
+      short_name,
+      start_url,
       scope: "/",
       display: "standalone",
       background_color: "#F6F7F8",
@@ -23,6 +31,6 @@ export function appManifest(app: "student" | "instructor") {
   );
 }
 
-export function appIcon(app: "student" | "instructor") {
-  return markSvg(app);
+export function appIcon(app: InstallableApp) {
+  return markSvg(app === "school" ? "company" : app);
 }

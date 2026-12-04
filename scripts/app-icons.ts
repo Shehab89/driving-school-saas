@@ -5,6 +5,7 @@
  *   on its brand tile colour (brand_tile in android/app/build.gradle).
  * - iPhone: ios/DriveDesk/Assets-<app>.xcassets. One opaque 1024px square (iOS rounds
  *   the corners itself) plus the launch screen colour.
+ * - Web: public/app-icons/school-*.png for the school portal's Add to Home Screen.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
@@ -54,6 +55,14 @@ for (const [app, c] of Object.entries(apps)) {
   await page.setViewportSize({ width: 1024, height: 1024 });
   await page.setContent(`<html><body style="margin:0">${foreground(c.road, c.lane, c.tile).replace("<svg ", '<svg width="1024" height="1024" ')}</body></html>`);
   await page.screenshot({ path: `${cat}/AppIcon.appiconset/AppIcon.png`, omitBackground: false });
+}
+
+// Web app (Add to Home Screen) icons for the school portal; the student and
+// instructor ones already exist in public/app-icons.
+for (const [file, px] of [["school-192", 192], ["school-512", 512], ["school-maskable-512", 512], ["school-apple-touch", 180]] as const) {
+  await page.setViewportSize({ width: px, height: px });
+  await page.setContent(`<html><body style="margin:0">${foreground(apps.school.road, apps.school.lane, apps.school.tile).replace("<svg ", `<svg width="${px}" height="${px}" `)}</body></html>`);
+  await page.screenshot({ path: `public/app-icons/${file}.png` });
 }
 await browser.close();
 console.log("app icons written");
