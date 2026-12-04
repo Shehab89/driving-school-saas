@@ -1,0 +1,10 @@
+"setup_title" = "Connect to your driving school";
+"setup_message" = "Enter the DriveDesk address your driving school gave you.";
+"setup_save" = "Connect";
+"setup_invalid" = "That address does not look right. It should start with https://";
+"cancel" = "Cancel";
+"offline_title" = "No connection";
+"offline_message" = "DriveDesk could not be reached. Check your internet connection and try again.";
+"retry" = "Try again";
+"change_server" = "Change address";
+"download_failed" = "The download could not start.";

@@ -1,0 +1,10 @@
+"setup_title" = "الاتصال بمدرسة القيادة";
+"setup_message" = "أدخل عنوان DriveDesk الذي أعطتك إياه مدرسة القيادة.";
+"setup_save" = "اتصال";
+"setup_invalid" = "هذا العنوان غير صحيح. يجب أن يبدأ بـ https://";
+"cancel" = "إلغاء";
+"offline_title" = "لا يوجد اتصال";
+"offline_message" = "تعذّر الوصول إلى DriveDesk. تحقق من اتصال الإنترنت وحاول مرة أخرى.";
+"retry" = "حاول مرة أخرى";
+"change_server" = "تغيير العنوان";
+"download_failed" = "تعذّر بدء التنزيل.";

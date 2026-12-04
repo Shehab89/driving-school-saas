@@ -47,7 +47,7 @@ a server address). Download them from the run's **Artifacts** section.
 Locally (Android Studio or SDK installed): `cd android && ./gradlew assembleDebug -PserverUrl=https://...`.
 APKs land in `android/app/build/outputs/apk/<app>/debug/`.
 
-Launcher icons are generated from the brand mark: `npm run android:icons`
+Launcher icons are generated from the brand mark: `npm run app:icons`
 (set `CHROMIUM_PATH` if Playwright's own browser isn't installed).
 
 ## Publishing on Google Play (later)

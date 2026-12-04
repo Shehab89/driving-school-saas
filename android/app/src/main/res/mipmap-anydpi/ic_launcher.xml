@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Adaptive launcher icon (minSdk 26, so every phone uses this). Foreground is generated
-     per app by `npm run android:icons`; the tile colour is brand_tile in app/build.gradle. -->
+     per app by `npm run app:icons`; the tile colour is brand_tile in app/build.gradle. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/brand_tile" />
     <foreground android:drawable="@mipmap/ic_launcher_foreground" />
