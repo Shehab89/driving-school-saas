@@ -13,7 +13,7 @@ export const BRAND = {
 
 export type MarkVariant = "company" | "student" | "instructor";
 
-const D_PATH = "M168 128 V384 H250 A128 128 0 0 0 250 128 Z";
+export const D_PATH = "M168 128 V384 H250 A128 128 0 0 0 250 128 Z";
 
 export function markSvg(variant: MarkVariant, size = 512): string {
   const tile = variant === "student" ? BRAND.amber : variant === "instructor" ? BRAND.asphalt : BRAND.paper;
