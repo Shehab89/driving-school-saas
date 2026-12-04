@@ -44,6 +44,7 @@ jobs:
           retention-days: 30
 
   # Starts each test APK on an Android emulator and checks it opens without crashing
+  # Waits up to 45 s per app: emulators on CI are slow to draw the first dialog.
   # (with no server set, the first screen is the "Connect to your driving school" question).
   smoke-test:
     needs: build
@@ -65,4 +66,4 @@ jobs:
           target: google_apis
           disable-animations: true
           script: |
-            set -e; for app in student instructor school; do adb install -r apk/drivedesk-$app-test.apk; adb logcat -c; adb shell am start -W -n nl.drivedesk.$app.test/nl.drivedesk.app.MainActivity; sleep 8; adb shell uiautomator dump /sdcard/ui.xml >/dev/null; adb shell cat /sdcard/ui.xml > ui-$app.xml; if adb logcat -d | grep -q "FATAL EXCEPTION"; then adb logcat -d | grep -A20 "FATAL EXCEPTION"; exit 1; fi; grep -q "Connect to your driving school" ui-$app.xml || { echo "setup screen missing for $app"; cat ui-$app.xml; exit 1; }; adb shell pidof nl.drivedesk.$app.test; echo "$app OK"; done
+            set -e; for app in student instructor school; do adb install -r apk/drivedesk-$app-test.apk; adb logcat -c; adb shell am start -W -n nl.drivedesk.$app.test/nl.drivedesk.app.MainActivity; found=; for i in $(seq 1 15); do sleep 3; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true; adb shell cat /sdcard/ui.xml > ui-$app.xml; if adb logcat -d | grep -q "FATAL EXCEPTION"; then adb logcat -d | grep -A20 "FATAL EXCEPTION"; exit 1; fi; if grep -q "Connect to your driving school" ui-$app.xml; then found=1; break; fi; done; [ -n "$found" ] || { echo "setup screen missing for $app after 45s"; cat ui-$app.xml; exit 1; }; adb shell pidof nl.drivedesk.$app.test; echo "$app OK"; done
