@@ -12,6 +12,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
 import android.text.InputType;
+import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
@@ -218,6 +219,7 @@ public class MainActivity extends Activity {
             web.loadUrl(url + BuildConfig.START_PATH);
         }));
         dialog.show();
+        Log.i("DriveDesk", "server address dialog shown"); // checked by the CI smoke test
     }
 
     /** "app.school.nl" → "https://app.school.nl"; drops a trailing slash and any path. */
