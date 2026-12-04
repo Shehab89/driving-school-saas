@@ -30,6 +30,9 @@ export interface SchoolSettingsRow {
   reminder_hours_before: number;
   /** Short reminder to student and instructor this many minutes before a lesson; 0 = off. */
   soon_reminder_minutes: number;
+  /** E-mail the school a PDF copy of every invoice it issues (to invoice_copy_email, or the school's e-mail). */
+  invoice_copy: boolean;
+  invoice_copy_email: string | null;
   reschedule_requires_approval: boolean;
   ai_agent_enabled: boolean;
   ai_agent_can_book: boolean;

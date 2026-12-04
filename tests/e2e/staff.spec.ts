@@ -216,3 +216,15 @@ test("the office e-mails an invoice to the student and downloads it as a PDF", a
   const [n] = await sql<{ n: number }>(`SELECT count(*)::int AS n FROM notifications WHERE type = 'invoice_sent' AND payload->>'invoice_id' = $1`, [inv!.id]);
   expect(n!.n).toBe(1);
 });
+
+test("the bookkeeping page lists invoices, VAT per rate, and gives the accountant a ZIP of PDFs", async ({ page }) => {
+  await login(page, "owner@abc.test");
+  await page.goto("/admin/bookkeeping?from=2020-01-01&to=2020-12-31");
+  await expect(page.getByRole("heading", { name: "Bookkeeping" })).toBeVisible();
+  await page.getByRole("link", { name: "This year" }).click();
+  await expect(page.getByRole("heading", { name: "VAT per rate" })).toBeVisible();
+  const zipRes = await page.request.get(page.url().replace("/admin/bookkeeping", "/api/reports/invoices-zip"));
+  expect(zipRes.status()).toBe(200);
+  expect(zipRes.headers()["content-type"]).toBe("application/zip");
+  expect((await zipRes.body()).subarray(0, 2).toString("latin1")).toBe("PK");
+});

@@ -135,7 +135,7 @@ async function sendEmail(n: NotificationRow): Promise<Outcome> {
     tags: { type: n.type },
     attachments,
   });
-  if (invoice) await withTenant(n.school_id!, (tx) => tx.query(`UPDATE invoices SET emailed_at = now() WHERE id = $1`, [invoice.id]));
+  if (invoice && n.type !== "invoice_copy") await withTenant(n.school_id!, (tx) => tx.query(`UPDATE invoices SET emailed_at = now() WHERE id = $1`, [invoice.id]));
   return { kind: "sent", provider: provider.name, messageId: res.id };
 }
 

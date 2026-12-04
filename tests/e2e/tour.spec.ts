@@ -81,7 +81,7 @@ test("school portal: every screen works on a phone (Arabic)", async ({ page }) =
   // A lesson of the owner's own school (the seed has more schools; another school's lesson is a 404 by design).
   const [l] = await sql<{ id: string }>(`SELECT l.id FROM lessons l JOIN schools sc ON sc.id = l.school_id WHERE sc.slug = 'abc-driving' AND l.status = 'scheduled' ORDER BY l.start_time LIMIT 1`);
   const rows: Row[] = [];
-  for (const p of ["/admin", "/admin/calendar", "/admin/calendar?view=week", "/admin/students", "/admin/students/import", `/students/${s!.id}`, "/admin/instructors", `/admin/instructors/${i!.id}`, "/admin/lessons/new", `/lessons/${l!.id}`, "/admin/exams", "/admin/payments", "/admin/reports", "/admin/vehicles", "/admin/team", "/admin/settings", "/admin/billing", "/admin/notifications", "/admin/messages", "/admin/whatsapp", "/admin/support", "/account"])
+  for (const p of ["/admin", "/admin/calendar", "/admin/calendar?view=week", "/admin/students", "/admin/students/import", `/students/${s!.id}`, "/admin/instructors", `/admin/instructors/${i!.id}`, "/admin/lessons/new", `/lessons/${l!.id}`, "/admin/exams", "/admin/payments", "/admin/bookkeeping", "/admin/reports", "/admin/vehicles", "/admin/team", "/admin/settings", "/admin/billing", "/admin/notifications", "/admin/messages", "/admin/whatsapp", "/admin/support", "/account"])
     rows.push(await check(page, p, "portal-ar"));
   expect(problems(rows)).toEqual([]);
 });

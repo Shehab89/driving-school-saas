@@ -27,6 +27,8 @@ async function saveBilling(fd: FormData) {
     if (rate === undefined || rate < 0 || rate > 100) throw new ValidationError(pt("VAT rate must be between 0 and 100%."));
     const iban = str(fd, "iban").replace(/\s+/g, "").toUpperCase();
     if (iban && !/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(iban)) throw new ValidationError(pt("This IBAN does not look right."));
+    const copyTo = str(fd, "invoice_copy_email").trim();
+    if (copyTo && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(copyTo)) throw new ValidationError(pt("This e-mail address does not look right."));
     await withTenant(actor.schoolId, (tx) =>
       updateSchoolProfileAndSettings(tx, userPrincipal(actor), {
         school: {},
@@ -39,6 +41,8 @@ async function saveBilling(fd: FormData) {
           iban: iban || null,
           vat_exemption_note: str(fd, "vat_exemption_note") || null,
           revenue_account: (str(fd, "revenue_account") || "8000").slice(0, 20),
+          invoice_copy: bool(fd, "invoice_copy"),
+          invoice_copy_email: copyTo || null,
         },
       }),
     );
@@ -211,6 +215,12 @@ export default async function BillingPage({ searchParams }: { searchParams: Sear
           <div className="field"><label htmlFor="vat_exemption_note">{pt("Note when VAT is 0% (e.g. small business scheme)")}</label><input id="vat_exemption_note" name="vat_exemption_note" defaultValue={s.vat_exemption_note ?? ""} /></div>
         </div>
         <label className="switch" style={{ marginBottom: 10 }}>{pt("My lesson prices include VAT")}<input type="checkbox" name="prices_include_vat" defaultChecked={s.prices_include_vat} /></label>
+        <label className="switch" style={{ marginBottom: 10 }}>{pt("E-mail me a PDF copy of every invoice")}<input type="checkbox" name="invoice_copy" defaultChecked={s.invoice_copy} /></label>
+        <div className="field">
+          <label htmlFor="invoice_copy_email">{pt("Send the copies to (empty = the school's e-mail address)")}</label>
+          <input id="invoice_copy_email" name="invoice_copy_email" type="email" dir="ltr" defaultValue={s.invoice_copy_email ?? ""} placeholder="administratie@…" />
+        </div>
+        <p className="small muted"><a href="/admin/bookkeeping">{pt("All invoices, VAT totals and downloads for your accountant are under Bookkeeping.")}</a></p>
         <p className="small muted">
           {pt("Invoices show the VAT rate, net amount and VAT separately; the rate is fixed on each invoice when it is issued. Whether VAT applies to your lessons, and at which rate, is something to confirm with your accountant. DriveDesk does not give tax advice.")}
         </p>

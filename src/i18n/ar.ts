@@ -511,6 +511,8 @@ const ar: Dictionary = {
       schoolSettings: "إعدادات المدرسة",
       schoolSettingsHint: "الاسم، الشعار، قواعد الإلغاء، مدة الدرس",
       car: "سيارتي",
+      bookkeeping: "المحاسبة",
+      bookkeepingHint: "كل الفواتير والضريبة وملفات للمحاسب",
       reports: "التقارير",
       groupGrow: "التوسّع",
       hire: "توظيف مدرّب",

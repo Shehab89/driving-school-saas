@@ -26,7 +26,11 @@ export type NotificationType =
   | "announcement"
   | "invoice_sent"
   | "lesson_starting_soon"
-  | "instructor_lesson_soon";
+  | "instructor_lesson_soon"
+  | "invoice_copy";
+
+/** E-mails that issue an invoice to a student; the school gets one PDF copy of each invoice (see invoiceCopy). */
+const INVOICE_ISSUING_TYPES: NotificationType[] = ["lesson_completed_payment_request", "booking_payment_request", "package_payment_request", "invoice_sent", "payment_succeeded"];
 
 export interface EnqueueArgs {
   /** NULL only for platform-level accounts (SaaS admins). */
@@ -50,6 +54,9 @@ export interface EnqueueArgs {
  * no e-mail is sent; if the provider is down, the worker retries.
  */
 export async function enqueueNotification(tx: Tx, a: EnqueueArgs): Promise<string | null> {
+  if (a.schoolId && INVOICE_ISSUING_TYPES.includes(a.type) && typeof a.payload?.invoice_id === "string") {
+    await invoiceCopy(tx, a.schoolId, a.payload.invoice_id);
+  }
   // Student messages that the student can configure: pick channels from their preferences.
   const category = a.studentId && !a.channel && a.schoolId ? categoryOf(a.type) : null;
   if (category) {
@@ -104,4 +111,30 @@ async function insertNotification(tx: Tx, a: EnqueueArgs, channel: "email" | "wh
     ],
   );
   return r.rows[0]?.id ?? null;
+}
+
+/**
+ * One PDF copy of each invoice to the school (its records / accountant): to the
+ * chosen address, else the school's e-mail, else the owner's. Sent the
+ * first time the invoice is e-mailed to the student. Also sent when the
+ * student has no e-mail address. Off with school_settings.invoice_copy.
+ */
+async function invoiceCopy(tx: Tx, schoolId: string, invoiceId: string) {
+  const r = await one<{ to: string | null; invoice_number: string; student_name: string; student_id: string }>(
+    tx,
+    `SELECT CASE WHEN ss.invoice_copy THEN COALESCE(nullif(ss.invoice_copy_email, ''), nullif(sc.email::text, ''),
+              (SELECT u.email::text FROM users u WHERE u.role = 'school_owner' AND u.status = 'active' ORDER BY u.created_at LIMIT 1)) END AS to,
+            i.invoice_number, COALESCE(i.bill_to_name, '') AS student_name, i.student_id
+       FROM invoices i JOIN schools sc ON sc.id = i.school_id JOIN school_settings ss ON ss.school_id = i.school_id
+      WHERE i.id = $1`,
+    [invoiceId],
+  );
+  if (!r?.to) return;
+  await insertNotification(
+    tx,
+    { schoolId, type: "invoice_copy", to: r.to, payload: { invoice_id: invoiceId, invoice_number: r.invoice_number, student_name: r.student_name } },
+    "email",
+    r.to,
+    `invoice_copy:${invoiceId}`,
+  );
 }

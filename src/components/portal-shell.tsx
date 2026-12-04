@@ -35,6 +35,7 @@ function navFor(role: Role, pt: PortalTranslate, extra: NavItem[]): Group[] {
       ...(owner ? [{ href: "/admin/team", label: pt("Team"), icon: "team" }] : []),
     ] },
     { title: pt("Business"), items: [
+      { href: "/admin/bookkeeping", label: pt("Bookkeeping"), icon: "payments" },
       { href: "/admin/reports", label: pt("Reports"), icon: "reports" },
       { href: "/admin/notifications", label: pt("Sent messages"), icon: "messages" },
       ...(owner ? [{ href: "/admin/billing", label: pt("Payment settings"), icon: "billing" }] : []),

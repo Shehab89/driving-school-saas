@@ -151,7 +151,7 @@ export function renderEmail(
       blocks = [
         ...blocks,
         { kind: "kv", rows: invoice.rows },
-        { kind: "p", text: "Your invoice is attached to this e-mail as a PDF. You can also open it in the app." },
+        ...(type === "invoice_copy" ? [] : [{ kind: "p" as const, text: "Your invoice is attached to this e-mail as a PDF. You can also open it in the app." }]),
       ];
     }
     return { subject: custom?.subject ? fill(custom.subject) : subject, ...layout(school, heading, blocks) };
@@ -203,6 +203,10 @@ export function renderEmail(
         { kind: "p", text: "You can switch these e-mails off in your profile in the instructor app." },
       ]);
     }
+    case "invoice_copy":
+      return r(`Copy of invoice ${String(payload.invoice_number ?? "")} – ${String(payload.student_name ?? "")}`, "Invoice copy for your records", [
+        { kind: "p", text: `Invoice ${String(payload.invoice_number ?? "")} for ${String(payload.student_name ?? "")} was issued. Your copy is attached as a PDF. All invoices are also under Bookkeeping in the portal.` },
+      ]);
     case "invoice_sent":
       return r(`Invoice ${String(payload.invoice_number ?? "")} – ${school.name}`, "Your invoice", [
         { kind: "p", text: `Hi ${name}, here is your invoice from ${school.name}.` },
