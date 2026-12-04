@@ -21,6 +21,8 @@ export interface SchoolBrand {
 
 interface LessonSnap {
   lesson_number: number;
+  /** The school's own lesson type ("Dubbele les"); missing in older snapshots. */
+  lesson_name?: string | null;
   start_time: string;
   end_time: string;
   student_first_name: string;
@@ -89,7 +91,7 @@ ${htmlBlocks}
 
 function lessonRows(l: LessonSnap, school: SchoolBrand): Array<[string, string]> {
   const rows: Array<[string, string]> = [
-    ["Lesson", `#${l.lesson_number}`],
+    ["Lesson", l.lesson_name ? `${l.lesson_name} · #${l.lesson_number}` : `#${l.lesson_number}`],
     ["Date", formatDate(l.start_time, school.timezone, school.locale)],
     ["Time", formatTimeRange(l.start_time, l.end_time, school.timezone)],
     ["Instructor", l.instructor_name],

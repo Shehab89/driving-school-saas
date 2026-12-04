@@ -7,6 +7,7 @@ import { STATUS_TONE } from "@/components/ui";
 import type { BoardLesson, BoardView } from "@/components/schedule-board";
 import { listCalendarLessons } from "./services/lessons";
 import { dateFieldLabels } from "@/components/date-field-labels";
+import { lessonLabel } from "@/lib/lesson-label";
 
 /**
  * Loads a whole month (full weeks) around the anchor date so the board can
@@ -50,7 +51,7 @@ export async function loadBoard(args: {
       statusTone: STATUS_TONE[l.status] ?? "",
       student: l.student_name,
       studentPhone: l.student_phone,
-      lessonLabel: t("common.lessonNo", { number: l.lesson_number }),
+      lessonLabel: lessonLabel(t, l),
       levelLabel: l.level_position ? t("common.level", { position: l.level_position }) : t("common.levelNotSet"),
       vehicle: l.vehicle ? `${l.vehicle}${l.registration_number ? ` (${l.registration_number})` : ""}` : t("common.noVehicle"),
       instructor: args.showInstructor ? l.instructor_name : null,

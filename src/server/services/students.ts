@@ -186,10 +186,10 @@ export async function getStudentDashboard(tx: Tx, schoolId: string, studentId: s
         ORDER BY l.start_time DESC LIMIT 1`,
       [studentId],
     ),
-    () => many<{ id: string; lesson_number: number; start_time: Date; end_time: Date; status: string; instructor_name: string; vehicle: string | null;
+    () => many<{ id: string; lesson_number: number; lesson_name: string | null; start_time: Date; end_time: Date; status: string; instructor_name: string; vehicle: string | null;
                  pickup_address: string | null; pickup_source: string | null; dropoff_address: string | null; dropoff_source: string | null }>(
       tx,
-      `SELECT l.id, l.lesson_number, l.start_time, l.end_time, l.status, i.first_name AS instructor_name,
+      `SELECT l.id, l.lesson_number, l.lesson_name, l.start_time, l.end_time, l.status, i.first_name AS instructor_name,
               CASE WHEN v.id IS NULL THEN NULL ELSE v.brand || ' ' || v.model END AS vehicle,
               l.pickup_address, l.pickup_source, l.dropoff_address, l.dropoff_source
          FROM lessons l JOIN instructors i ON i.id = l.instructor_id LEFT JOIN vehicles v ON v.id = l.vehicle_id
@@ -197,9 +197,9 @@ export async function getStudentDashboard(tx: Tx, schoolId: string, studentId: s
         ORDER BY l.start_time LIMIT 5`,
       [studentId, now],
     ),
-    () => many<{ id: string; lesson_number: number; start_time: Date; end_time: Date; status: string; instructor_name: string; payment_status: string; has_feedback: boolean; strengths: string | null; next_focus: string | null }>(
+    () => many<{ id: string; lesson_number: number; lesson_name: string | null; start_time: Date; end_time: Date; status: string; instructor_name: string; payment_status: string; has_feedback: boolean; strengths: string | null; next_focus: string | null }>(
       tx,
-      `SELECT l.id, l.lesson_number, l.start_time, l.end_time, l.status, i.first_name AS instructor_name, l.payment_status,
+      `SELECT l.id, l.lesson_number, l.lesson_name, l.start_time, l.end_time, l.status, i.first_name AS instructor_name, l.payment_status,
               (f.id IS NOT NULL) AS has_feedback, f.strengths, f.next_focus
          FROM lessons l JOIN instructors i ON i.id = l.instructor_id
          LEFT JOIN lesson_feedback f ON f.lesson_id = l.id AND f.visible_to_student

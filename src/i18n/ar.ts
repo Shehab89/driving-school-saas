@@ -373,6 +373,7 @@ const ar: Dictionary = {
     rescheduledOk: "تم نقل درسك. ستصلك رسالة تأكيد بالبريد الإلكتروني.",
     rescheduleRequestedOk: "تم إرسال طلبك. ستؤكده المدرسة.",
     bookTitle: "احجز درسًا",
+    lessonKind: "نوع الدرس",
     bookIntro: "مواعيد متاحة مع مدربك بسيارة {transmission}. مدة الدرس {minutes} دقيقة وسعره {price}.",
     bookThis: "احجز هذا الموعد",
     bookedOk: "تم حجز الدرس. ستصلك رسالة تأكيد بالبريد الإلكتروني.",
@@ -441,6 +442,8 @@ const ar: Dictionary = {
     plan: {
       title: "إضافة درس",
       minutes: "المدة",
+      kind: "نوع الدرس",
+      kindLength: "المدة المعتادة",
       sameAsStart: "نفس نقطة اللقاء",
       placeHint: "اترك المكانين فارغين لاستخدام عنوان الطالب. إذا لم يكفِ الوقت للوصول إليه، يبدأ الدرس حيث ينتهي درسك السابق.",
       submit: "إضافة الدرس",

@@ -20,6 +20,7 @@ import {
   settleCancelledLessonBilling,
 } from "./billing";
 import { applyProgressUpdate, type SkillUpdate } from "./progress";
+import { defaultLessonKind, getLessonKind, kindPrice, studentBookableKinds } from "./lesson-kinds";
 
 export interface LessonRow {
   id: string;
@@ -32,6 +33,8 @@ export interface LessonRow {
   status: LessonStatus;
   lesson_number: number;
   lesson_type: string;
+  lesson_kind_id: string | null;
+  lesson_name: string | null;
   price_cents: number;
   currency: string;
   payment_status: string;
@@ -102,6 +105,7 @@ export async function lessonSnapshot(tx: Tx, lessonId: string) {
   return one<{
     lesson_id: string;
     lesson_number: number;
+    lesson_name: string | null;
     start_time: string;
     end_time: string;
     student_id: string;
@@ -115,7 +119,7 @@ export async function lessonSnapshot(tx: Tx, lessonId: string) {
     pickup_address: string | null;
   }>(
     tx,
-    `SELECT l.id AS lesson_id, l.lesson_number, l.start_time, l.end_time, l.price_cents, l.currency, l.pickup_address,
+    `SELECT l.id AS lesson_id, l.lesson_number, l.lesson_name, l.start_time, l.end_time, l.price_cents, l.currency, l.pickup_address,
             s.id AS student_id, s.first_name AS student_first_name, s.email AS student_email, s.phone_e164 AS student_phone_e164,
             i.first_name || ' ' || i.last_name AS instructor_name,
             CASE WHEN v.id IS NULL THEN NULL ELSE v.brand || ' ' || v.model END AS vehicle
@@ -136,6 +140,8 @@ export interface BookLessonInput {
   studentId: string;
   slot: Slot;
   lessonType?: "practical" | "exam_prep" | "exam" | "assessment";
+  /** The school's own lesson type; sets the name, the category and the price. Empty = the first type of lessonType's category. */
+  lessonKindId?: string | null;
   priceCents?: number;
   notes?: string;
   /** Staff can place a lesson outside the published availability; DB constraints still prevent double booking. */
@@ -213,15 +219,27 @@ export async function bookLesson(tx: Tx, p: Principal, input: BookLessonInput): 
     }
   }
 
+  // The school's own lesson type: its name goes on the lesson, its category keeps exams, reports and CBR working.
+  let kind = input.lessonKindId ? await getLessonKind(tx, input.lessonKindId) : null;
+  if (input.lessonKindId && (!kind || (!kind.is_active && !input.rescheduledFromId))) throw new ValidationError("Choose a lesson type.");
+  if (kind && (studentSelfService || p.type === "ai_agent") && !input.rescheduledFromId && !kind.student_bookable) {
+    throw new PolicyError("This kind of lesson can only be booked by the school.", "lesson_kind_not_bookable");
+  }
+  if (!kind && (studentSelfService || p.type === "ai_agent") && !input.rescheduledFromId) kind = (await studentBookableKinds(tx))[0] ?? null;
+  if (!kind) kind = await defaultLessonKind(tx, input.lessonType ?? "practical");
+  const lessonType = kind?.category ?? input.lessonType ?? "practical";
+  const normalPrice = kind ? kindPrice(kind, minutes) : priceForDuration(ctx, minutes, lessonType);
+
   const manualPrice = isStaff(p) && input.priceCents !== undefined;
-  const priceCents = manualPrice ? input.priceCents! : priceForDuration(ctx, minutes, input.lessonType ?? "practical");
+  const priceCents = manualPrice ? input.priceCents! : normalPrice;
   const createdBy = p.type === "user" ? p.actor.userId : null;
   // Insert; the exclusion constraints are the final, race-proof guard.
   const lesson = (await one<LessonRow>(
     tx,
     `INSERT INTO lessons (school_id, student_id, instructor_id, vehicle_id, start_time, end_time, status,
-                          lesson_number, lesson_type, price_cents, currency, booked_via, created_by, notes, rescheduled_from_id, price_overridden)
-     VALUES ($1,$2,$3,$4,$5,$6,'scheduled', 1, $7,$8,$9,$10,$11,$12,$13,$14)
+                          lesson_number, lesson_type, price_cents, currency, booked_via, created_by, notes, rescheduled_from_id, price_overridden,
+                          lesson_kind_id, lesson_name)
+     VALUES ($1,$2,$3,$4,$5,$6,'scheduled', 1, $7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
      RETURNING *`,
     [
       p.schoolId,
@@ -230,14 +248,16 @@ export async function bookLesson(tx: Tx, p: Principal, input: BookLessonInput): 
       slot.vehicleId,
       slot.start,
       slot.end,
-      input.lessonType ?? "practical",
+      lessonType,
       priceCents,
       ctx.currency,
       input.bookedVia,
       createdBy,
       input.notes ?? null,
       input.rescheduledFromId ?? null,
-      manualPrice && priceCents !== priceForDuration(ctx, minutes, input.lessonType ?? "practical"),
+      manualPrice && priceCents !== normalPrice,
+      kind?.id ?? null,
+      kind?.name ?? null,
     ],
   ))!;
   if (student.status === "lead") {
@@ -556,6 +576,7 @@ async function applyReschedule(tx: Tx, p: Principal, original: LessonRow, slot: 
     studentId: original.student_id,
     slot,
     lessonType: original.lesson_type as BookLessonInput["lessonType"],
+    lessonKindId: original.lesson_kind_id,
     priceCents: original.price_cents,
     bookedVia: channel === "staff" ? "staff" : channel === "whatsapp_agent" ? "whatsapp_agent" : "student_portal",
     overrideAvailability: !validateSlot,
@@ -635,6 +656,7 @@ export interface CalendarLesson {
   end_time: Date;
   status: LessonStatus;
   lesson_number: number;
+  lesson_name: string | null;
   payment_status: string;
   student_id: string;
   student_name: string;
@@ -655,7 +677,7 @@ export interface CalendarLesson {
 export async function listCalendarLessons(tx: Tx, args: { from: Date; to: Date; instructorId?: string | null; studentId?: string | null }) {
   return many<CalendarLesson>(
     tx,
-    `SELECT l.id, l.start_time, l.end_time, l.status, l.lesson_number, l.payment_status,
+    `SELECT l.id, l.start_time, l.end_time, l.status, l.lesson_number, l.lesson_name, l.payment_status,
             s.id AS student_id, s.first_name || ' ' || s.last_name AS student_name, s.phone AS student_phone,
             ld.name AS level_name, ld.position AS level_position,
             i.id AS instructor_id, i.first_name || ' ' || i.last_name AS instructor_name, i.color AS instructor_color,

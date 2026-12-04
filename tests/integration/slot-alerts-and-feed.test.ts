@@ -85,7 +85,7 @@ describe("calendar link", () => {
     expect(userId).toBe(f.instructorActor.userId);
     const body = await loadFeed(userId!, file!, labels);
     expect(body).toContain("BEGIN:VCALENDAR");
-    expect(body).toMatch(/SUMMARY:Wachtend Test · Lesson \d+/);
+    expect(body).toMatch(/SUMMARY:Wachtend Test · Driving lesson #\d+/);
     expect(body).not.toContain("Sick"); // cancelled lessons are left out, and so are reasons
 
     expect(await loadFeed(userId!, "x".repeat(32), labels)).toBeNull();
@@ -101,7 +101,7 @@ describe("calendar link", () => {
     const url = await withTenant(f.schoolId, (tx) => renewFeed(tx, asUser(f.studentActor)));
     const [, userId, file] = url.match(/\/api\/calendar\/([^/]+)\/([^/]+)\.ics$/)!;
     const body = (await loadFeed(userId!, file!, labels))!;
-    expect(body).toMatch(/SUMMARY:Lesson \d+ · John/);
+    expect(body).toMatch(/SUMMARY:Driving lesson #\d+ · John/);
     expect(body).not.toContain("Wachtend");
     expect(body).not.toContain("Vroeg");
   });

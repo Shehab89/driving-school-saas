@@ -5,18 +5,16 @@
  *    amount follow, the old checkout link is dropped (a fresh one is created
  *    on the next click) and the student gets an updated payment request.
  *    Paid or refunded lessons are locked: refund in the payment provider instead.
- *  - savePriceList: default price + price per lesson type, optionally applied to
- *    upcoming, unbilled lessons whose price was not set by hand.
+ *  Prices per kind of lesson live in lesson-kinds.ts (the school's own lesson types).
  */
 import { z } from "zod";
 import { many, one, type Tx } from "@/lib/db";
 import { ForbiddenError, PolicyError } from "@/lib/errors";
 import { can } from "@/lib/rbac";
 import type { Principal } from "../principal";
-import { loadSchoolContext } from "../scheduling/loader";
 import { audit } from "./audit";
 import { enqueueNotification } from "./notifications";
-import { lessonSnapshot, lockLesson, priceForDuration, type LessonType } from "./lessons";
+import { lessonSnapshot, lockLesson } from "./lessons";
 import { payUrl, recomputeInvoice } from "./billing";
 
 function assertPricing(p: Principal) {
@@ -89,51 +87,6 @@ export async function setLessonPrice(tx: Tx, p: Principal, lessonId: string, pri
     payment_id: payment?.id ?? null,
   });
   return { changed: true as const, billed: Boolean(payment) };
-}
-
-export const priceListSchema = z.object({
-  defaultPriceCents: cents,
-  typePrices: z.record(z.enum(["practical", "exam_prep", "exam", "assessment"]), cents.nullable()),
-  applyToUpcoming: z.boolean().default(false),
-});
-
-export async function savePriceList(tx: Tx, p: Principal, raw: z.input<typeof priceListSchema>) {
-  assertPricing(p);
-  const input = priceListSchema.parse(raw);
-  const typePrices = Object.fromEntries(Object.entries(input.typePrices).filter(([, v]) => v !== null && v !== undefined));
-  await tx.query(`UPDATE school_settings SET default_lesson_price_cents = $2, lesson_type_prices = $3 WHERE school_id = $1`, [
-    p.schoolId,
-    input.defaultPriceCents,
-    JSON.stringify(typePrices),
-  ]);
-
-  let updated = 0;
-  if (input.applyToUpcoming) {
-    const ctx = await loadSchoolContext(tx, p.schoolId);
-    const upcoming = await many<{ id: string; start_time: Date; end_time: Date; lesson_type: LessonType; price_cents: number }>(
-      tx,
-      `SELECT id, start_time, end_time, lesson_type, price_cents FROM lessons
-        WHERE status IN ('scheduled','confirmed') AND start_time > now() AND NOT price_overridden AND payment_status = 'not_required'
-        FOR UPDATE`,
-    );
-    for (const l of upcoming) {
-      const minutes = Math.round((l.end_time.getTime() - l.start_time.getTime()) / 60000);
-      const price = priceForDuration(ctx, minutes, l.lesson_type);
-      if (price !== l.price_cents) {
-        await tx.query(`UPDATE lessons SET price_cents = $2 WHERE id = $1`, [l.id, price]);
-        updated++;
-      }
-    }
-  }
-  await audit(tx, p, "pricing.updated", "school", p.schoolId, { default_cents: input.defaultPriceCents, type_prices: typePrices, upcoming_updated: updated });
-  return { updated };
-}
-
-export async function upcomingUnbilledCount(tx: Tx) {
-  return (await one<{ n: number }>(
-    tx,
-    `SELECT count(*)::int AS n FROM lessons WHERE status IN ('scheduled','confirmed') AND start_time > now() AND NOT price_overridden AND payment_status = 'not_required'`,
-  ))!.n;
 }
 
 export async function lessonPriceHistory(tx: Tx, lessonId: string) {

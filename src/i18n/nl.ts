@@ -373,6 +373,7 @@ const nl: Dictionary = {
     rescheduledOk: "Je les is verplaatst. Je krijgt een bevestiging per e-mail.",
     rescheduleRequestedOk: "Je verzoek is verstuurd. De rijschool bevestigt het.",
     bookTitle: "Les boeken",
+    lessonKind: "Soort les",
     bookIntro: "Vrije tijden bij je instructeur met een {transmission}-auto. Een les duurt {minutes} minuten en kost {price}.",
     bookThis: "Deze tijd boeken",
     bookedOk: "Les geboekt. Je krijgt een bevestiging per e-mail.",
@@ -441,6 +442,8 @@ const nl: Dictionary = {
     plan: {
       title: "Les inplannen",
       minutes: "Duur",
+      kind: "Soort les",
+      kindLength: "Normale duur",
       sameAsStart: "Zelfde als ophaalplek",
       placeHint: "Laat de plekken leeg om het adres van de leerling te gebruiken. Is er geen tijd om ernaartoe te rijden, dan begint de les waar je vorige les eindigt.",
       submit: "Les inplannen",

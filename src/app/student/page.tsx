@@ -14,6 +14,7 @@ import { partOfDay, relativeWhen } from "@/lib/relative-time";
 import { studentMilestones } from "@/lib/milestones";
 import { cbrStudent, nextCbrExam } from "@/server/services/cbr";
 import { CBR_LINKS, cbrChecklist } from "@/lib/cbr";
+import { lessonLabel } from "@/lib/lesson-label";
 
 export default async function StudentHome({ searchParams }: { searchParams: SearchParams }) {
   const q = await sp(searchParams);
@@ -70,7 +71,7 @@ export default async function StudentHome({ searchParams }: { searchParams: Sear
               <Avatar name={next.instructor_name} size={40} />
               <span>
                 <strong>{next.instructor_name}</strong>
-                <span className="sub">{t("common.lessonNo", { number: next.lesson_number })} · {next.vehicle ?? t("common.noVehicle")}</span>
+                <span className="sub">{lessonLabel(t, next)} · {next.vehicle ?? t("common.noVehicle")}</span>
               </span>
             </div>
             {next.pickup_address && (

@@ -19,6 +19,7 @@ import { unplannedStudents } from "@/server/services/attention";
 import { ChartTable, ColumnChart } from "@/components/charts";
 import { TopicTags } from "@/components/topic-picker";
 import { topicsForLessons } from "@/server/services/topics";
+import { lessonLabel } from "@/lib/lesson-label";
 
 async function becomeInstructor() {
   "use server";
@@ -114,7 +115,7 @@ export default async function InstructorToday({ searchParams }: { searchParams: 
             <span>
               <strong>{nextUp.student_name}</strong>
               <span className="sub">
-                {t("common.lessonNo", { number: nextUp.lesson_number })} · {nextUp.level_position ? t("common.level", { position: nextUp.level_position }) : t("common.levelNotSet")} · {nextUp.vehicle ?? t("common.noVehicle")}
+                {lessonLabel(t, nextUp)} · {nextUp.level_position ? t("common.level", { position: nextUp.level_position }) : t("common.levelNotSet")} · {nextUp.vehicle ?? t("common.noVehicle")}
               </span>
             </span>
           </div>
@@ -154,7 +155,7 @@ export default async function InstructorToday({ searchParams }: { searchParams: 
                     <Link className="tl-card" href={`/lessons/${l.id}`}>
                       <span className="spread"><strong>{l.student_name}</strong><StatusBadge value={l.status} t={t} /></span>
                       <span className="small muted">
-                        {t("common.lessonNo", { number: l.lesson_number })} · {l.level_position ? t("common.level", { position: l.level_position }) : t("common.levelNotSet")} · {l.vehicle ?? t("common.noVehicle")}
+                        {lessonLabel(t, l)} · {l.level_position ? t("common.level", { position: l.level_position }) : t("common.levelNotSet")} · {l.vehicle ?? t("common.noVehicle")}
                       </span>
                       {l.pickup_address && (
                         <span className="small" style={{ display: "block" }}>

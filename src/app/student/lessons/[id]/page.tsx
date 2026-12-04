@@ -11,6 +11,7 @@ import { getI18n } from "@/i18n/server";
 import { ownReview, saveLessonReview } from "@/server/services/reviews";
 import { topicsForLessons } from "@/server/services/topics";
 import { idOr404, num, runAction, str } from "@/server/web";
+import { lessonLabel } from "@/lib/lesson-label";
 
 async function reviewAction(fd: FormData) {
   "use server";
@@ -29,9 +30,9 @@ export default async function StudentLesson({ params, searchParams }: { params: 
   const actor = await requireSchoolPage("lessons:request_reschedule");
   const { t, f, locale } = await schoolI18n(actor.schoolId);
   const d = await withTenant(actor.schoolId, async (tx) => {
-    const l = await one<{ id: string; student_id: string; lesson_number: number; start_time: Date; end_time: Date; status: string; instructor_name: string; vehicle: string | null }>(
+    const l = await one<{ id: string; student_id: string; lesson_number: number; lesson_name: string | null; start_time: Date; end_time: Date; status: string; instructor_name: string; vehicle: string | null }>(
       tx,
-      `SELECT l.id, l.student_id, l.lesson_number, l.start_time, l.end_time, l.status, i.first_name || ' ' || i.last_name AS instructor_name,
+      `SELECT l.id, l.student_id, l.lesson_number, l.lesson_name, l.start_time, l.end_time, l.status, i.first_name || ' ' || i.last_name AS instructor_name,
               CASE WHEN v.id IS NULL THEN NULL ELSE v.brand || ' ' || v.model END AS vehicle
          FROM lessons l JOIN instructors i ON i.id = l.instructor_id LEFT JOIN vehicles v ON v.id = l.vehicle_id WHERE l.id = $1`,
       [id],
@@ -53,7 +54,7 @@ export default async function StudentLesson({ params, searchParams }: { params: 
       <p><Link href="/student/lessons"><span className="flip">←</span> {t("review.back")}</Link></p>
       <div className="page-head" style={{ display: "block" }}>
         <span className="eyebrow">{f.date(l.start_time)} · <span className="num">{f.range(l.start_time, l.end_time)}</span></span>
-        <h1 style={{ marginTop: 4 }}>{t("common.lessonNo", { number: l.lesson_number })}</h1>
+        <h1 style={{ marginTop: 4 }}>{lessonLabel(t, l)}</h1>
         <p className="muted" style={{ margin: 0 }}>{l.instructor_name} · {l.vehicle ?? t("common.noVehicle")} <StatusBadge value={l.status} t={t} /></p>
       </div>
       <Flash searchParams={q} />

@@ -6,6 +6,7 @@ import { normalizeMethods } from "@/lib/payment-methods";
 import type { Principal } from "../principal";
 import { audit } from "./audit";
 import { inviteUser } from "./students";
+import { seedDefaultLessonKinds } from "./lesson-kinds";
 
 export const createSchoolSchema = z.object({
   name: z.string().trim().min(2).max(120),
@@ -111,6 +112,12 @@ export async function createSchool(raw: z.input<typeof createSchoolSchema>, crea
     }
     await tx.query(`INSERT INTO school_opening_hours (school_id, weekday, opens_at, closes_at) VALUES ($1,6,'09:00','15:00')`, [school.id]);
     await seedDefaultLevels(tx, school.id);
+    const d = (await one<{ locale: string; default_lesson_minutes: number; default_lesson_price_cents: number }>(
+      tx,
+      `SELECT s.locale, ss.default_lesson_minutes, ss.default_lesson_price_cents FROM schools s JOIN school_settings ss ON ss.school_id = s.id WHERE s.id = $1`,
+      [school.id],
+    ))!;
+    await seedDefaultLessonKinds(tx, school.id, d.locale, d.default_lesson_minutes, d.default_lesson_price_cents);
     await inviteUser(tx, p, { role: "school_owner", email: input.ownerEmail, notificationType: "user_invite", name: input.ownerName });
   });
   return school;
