@@ -42,3 +42,27 @@ jobs:
           name: drivedesk-android-test-apks
           path: apk/*.apk
           retention-days: 30
+
+  # Starts each test APK on an Android emulator and checks it opens without crashing
+  # (with no server set, the first screen is the "Connect to your driving school" question).
+  smoke-test:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: drivedesk-android-test-apks
+          path: apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: |
+            set -e; for app in student instructor school; do adb install -r apk/drivedesk-$app-test.apk; adb logcat -c; adb shell am start -W -n nl.drivedesk.$app.test/nl.drivedesk.app.MainActivity; sleep 8; adb shell uiautomator dump /sdcard/ui.xml >/dev/null; adb shell cat /sdcard/ui.xml > ui-$app.xml; if adb logcat -d | grep -q "FATAL EXCEPTION"; then adb logcat -d | grep -A20 "FATAL EXCEPTION"; exit 1; fi; grep -q "Connect to your driving school" ui-$app.xml || { echo "setup screen missing for $app"; cat ui-$app.xml; exit 1; }; adb shell pidof nl.drivedesk.$app.test; echo "$app OK"; done
