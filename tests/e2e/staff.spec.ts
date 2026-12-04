@@ -199,3 +199,20 @@ test("a one-person school adds a student and plans a lesson with meeting and end
   );
   expect(l).toEqual({ pickup_address: "Station Rotterdam Centraal", dropoff_address: "Coolsingel 40, Rotterdam", pickup_source: "staff" });
 });
+
+test("the office e-mails an invoice to the student and downloads it as a PDF", async ({ page }) => {
+  const [inv] = await sql<{ id: string }>(
+    `SELECT i.id FROM invoices i JOIN students s ON s.id = i.student_id JOIN schools sc ON sc.id = i.school_id
+      WHERE sc.slug = 'abc-driving' AND s.email IS NOT NULL ORDER BY i.issued_at DESC LIMIT 1`,
+  );
+  await login(page, "owner@abc.test");
+  await page.goto(`/invoices/${inv!.id}`);
+  const pdf = await page.request.get(`/api/invoices/${inv!.id}/pdf`);
+  expect(pdf.status()).toBe(200);
+  expect(pdf.headers()["content-type"]).toBe("application/pdf");
+  expect((await pdf.body()).subarray(0, 8).toString("latin1")).toBe("%PDF-1.4");
+  await page.getByRole("button", { name: /E-mail (again )?to student/ }).click();
+  await expect(okBanner(page)).toContainText("Invoice e-mailed to");
+  const [n] = await sql<{ n: number }>(`SELECT count(*)::int AS n FROM notifications WHERE type = 'invoice_sent' AND payload->>'invoice_id' = $1`, [inv!.id]);
+  expect(n!.n).toBe(1);
+});

@@ -578,6 +578,8 @@ const ar: Dictionary = {
     add: "إضافة",
     removed: "تم الحذف",
     profileTitle: "ملفي الشخصي",
+    emailsTitle: "رسائل البريد لي",
+    lessonSoonEmail: "أرسل لي بريدًا قبل كل درس بـ{minutes} دقيقة (الطالب، الوقت، مكان اللقاء)",
     lesson: {
       editPrice: "تعديل السعر",
       newPrice: "السعر الجديد ({currency})",

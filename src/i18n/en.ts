@@ -580,6 +580,8 @@ const en = {
     add: "Add",
     removed: "Removed",
     profileTitle: "My profile",
+    emailsTitle: "E-mails to me",
+    lessonSoonEmail: "E-mail me {minutes} minutes before each lesson (student, time, meeting place)",
     lesson: {
       editPrice: "Edit price",
       newPrice: "New price ({currency})",

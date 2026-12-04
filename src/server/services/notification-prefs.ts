@@ -17,7 +17,7 @@ import { audit } from "./audit";
 import type { NotificationType } from "./notifications";
 
 export const STUDENT_CATEGORIES = {
-  reminders: ["lesson_reminder"],
+  reminders: ["lesson_reminder", "lesson_starting_soon"],
   lesson_updates: ["lesson_booked", "lesson_rescheduled", "lesson_cancelled", "reschedule_request_received", "feedback_received", "slot_opened", "announcement"],
 } as const satisfies Record<string, readonly NotificationType[]>;
 export type StudentCategory = keyof typeof STUDENT_CATEGORIES;
@@ -26,7 +26,7 @@ const channelPrefs = z.object({ email: z.boolean().default(true), whatsapp: z.bo
 const studentPrefsSchema = z.object({ reminders: channelPrefs, lesson_updates: channelPrefs });
 export type StudentPrefs = z.output<typeof studentPrefsSchema>;
 
-const userPrefsSchema = z.object({ handoff: z.boolean().default(true) });
+const userPrefsSchema = z.object({ handoff: z.boolean().default(true), lesson_soon: z.boolean().default(true) });
 export type UserPrefs = z.output<typeof userPrefsSchema>;
 
 export function parseStudentPrefs(raw: unknown): StudentPrefs {
@@ -58,7 +58,11 @@ export async function updateStudentPrefs(tx: Tx, p: Principal, studentId: string
 
 export async function updateUserPrefs(tx: Tx, p: Principal, raw: unknown) {
   if (p.type !== "user") throw new ForbiddenError();
-  const prefs = userPrefsSchema.parse(raw);
+  // A screen may show only some switches: keep the ones it did not send.
+  const current = await one<{ notification_prefs: unknown }>(tx, `SELECT notification_prefs FROM users WHERE id = $1`, [p.actor.userId]);
+  const changes = z.object({ handoff: z.boolean().optional(), lesson_soon: z.boolean().optional() }).parse(raw);
+  const sent = Object.fromEntries(Object.entries(changes).filter(([, v]) => v !== undefined));
+  const prefs = userPrefsSchema.parse({ ...parseUserPrefs(current?.notification_prefs), ...sent });
   await tx.query(`UPDATE users SET notification_prefs = $2 WHERE id = $1`, [p.actor.userId, JSON.stringify(prefs)]);
   await audit(tx, p, "notifications.preferences_changed", "user", p.actor.userId, prefs);
   return prefs;
@@ -96,6 +100,7 @@ export async function setWhatsAppConsent(tx: Tx, p: Principal, studentId: string
  */
 export const WHATSAPP_TEMPLATE_PARAMS: Partial<Record<NotificationType, string[]>> = {
   lesson_reminder: ["first name", "date", "time", "instructor"],
+  lesson_starting_soon: ["first name", "time", "instructor", "meeting place"],
   lesson_booked: ["first name", "date", "time", "instructor"],
   lesson_rescheduled: ["first name", "new date", "new time", "instructor"],
   lesson_cancelled: ["first name", "date", "time"],
@@ -111,6 +116,7 @@ interface LessonSnap {
   end_time: string;
   student_first_name: string;
   instructor_name: string;
+  pickup_address?: string | null;
 }
 
 export function whatsappTemplateParams(type: NotificationType, payload: Record<string, unknown>, school: { timezone: string; locale: string }): string[] {
@@ -124,6 +130,8 @@ export function whatsappTemplateParams(type: NotificationType, payload: Record<s
     case "lesson_rescheduled":
     case "slot_opened":
       return [name, date, time, l?.instructor_name ?? "-"];
+    case "lesson_starting_soon":
+      return [name, time, l?.instructor_name ?? "-", oneLine(l?.pickup_address, 120)];
     case "lesson_cancelled":
       return [name, date, time];
     case "announcement":

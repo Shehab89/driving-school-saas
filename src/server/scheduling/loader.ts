@@ -28,6 +28,8 @@ export interface SchoolSettingsRow {
   payment_due_days: number;
   auto_payment_request: boolean;
   reminder_hours_before: number;
+  /** Short reminder to student and instructor this many minutes before a lesson; 0 = off. */
+  soon_reminder_minutes: number;
   reschedule_requires_approval: boolean;
   ai_agent_enabled: boolean;
   ai_agent_can_book: boolean;

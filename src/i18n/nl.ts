@@ -578,6 +578,8 @@ const nl: Dictionary = {
     add: "Toevoegen",
     removed: "Verwijderd",
     profileTitle: "Mijn profiel",
+    emailsTitle: "E-mails aan mij",
+    lessonSoonEmail: "Mail mij {minutes} minuten voor elke les (leerling, tijd, ophaalplek)",
     lesson: {
       editPrice: "Prijs wijzigen",
       newPrice: "Nieuwe prijs ({currency})",

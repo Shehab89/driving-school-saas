@@ -112,9 +112,10 @@ export async function lessonSnapshot(tx: Tx, lessonId: string) {
     vehicle: string | null;
     price_cents: number;
     currency: string;
+    pickup_address: string | null;
   }>(
     tx,
-    `SELECT l.id AS lesson_id, l.lesson_number, l.start_time, l.end_time, l.price_cents, l.currency,
+    `SELECT l.id AS lesson_id, l.lesson_number, l.start_time, l.end_time, l.price_cents, l.currency, l.pickup_address,
             s.id AS student_id, s.first_name AS student_first_name, s.email AS student_email, s.phone_e164 AS student_phone_e164,
             i.first_name || ' ' || i.last_name AS instructor_name,
             CASE WHEN v.id IS NULL THEN NULL ELSE v.brand || ' ' || v.model END AS vehicle

@@ -6,7 +6,22 @@ import { NotFoundError } from "@/lib/errors";
 import { formatDate, formatMoney } from "@/lib/time";
 import { formatVatRate } from "@/lib/vat";
 import { requireSchoolPage } from "@/server/auth/session";
-import { getInvoiceForViewer } from "@/server/services/invoices";
+import { emailInvoiceToStudent, getInvoiceForViewer } from "@/server/services/invoices";
+import { can } from "@/lib/rbac";
+import { Flash, sp, type SearchParams } from "@/components/ui";
+import { requireSchoolActor } from "@/server/auth/session";
+import { userPrincipal } from "@/server/principal";
+import { runAction } from "@/server/web";
+
+async function emailInvoice(fd: FormData) {
+  "use server";
+  const id = idOr404(String(fd.get("id") ?? ""));
+  let to = "";
+  await runAction(async () => {
+    const actor = await requireSchoolActor("payments:read_all");
+    to = (await withTenant(actor.schoolId, (tx) => emailInvoiceToStudent(tx, userPrincipal(actor), id))).to;
+  }, { back: `/invoices/${id}`, okMessage: () => `Invoice e-mailed to ${to}` });
+}
 
 export const metadata = { title: "Invoice" };
 
@@ -15,8 +30,9 @@ export const metadata = { title: "Invoice" };
  * address, KvK and VAT numbers, sequential invoice number, dates, VAT rate and
  * amount). Students see their own invoices, staff all of the school's.
  */
-export default async function InvoicePage({ params }: { params: Promise<{ id: string }> }) {
+export default async function InvoicePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SearchParams }) {
   const id = idOr404((await params).id);
+  const q = await sp(searchParams);
   const actor = await requireSchoolPage();
   const inv = await withTenant(actor.schoolId, (tx) => getInvoiceForViewer(tx, actor, id)).catch((e) => {
     if (e instanceof NotFoundError) return null;
@@ -31,7 +47,23 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
 
   return (
     <main className="container invoice" style={{ maxWidth: 760 }}>
-      <p className="no-print"><Link href={back}>← Back</Link> · <span className="muted small">Use your browser&apos;s print function to save as PDF.</span></p>
+      <p className="no-print"><Link href={back}>← Back</Link></p>
+      <Flash searchParams={q} />
+      <div className="no-print" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 12 }}>
+        <a className="btn" href={`/api/invoices/${inv.id}/pdf`} download>Download PDF</a>
+        {can(actor.role, "payments:read_all") && (
+          <>
+            <form action={emailInvoice}>
+              <input type="hidden" name="id" value={inv.id} />
+              <button type="submit" disabled={!inv.student.email}>{inv.emailed_at ? "E-mail again to student" : "E-mail to student"}</button>
+            </form>
+            <span className="muted small">
+              {inv.emailed_at ? `Last e-mailed ${date(inv.emailed_at)}` : "Not e-mailed yet"}
+              {!inv.student.email ? " · this student has no e-mail address" : ""}
+            </span>
+          </>
+        )}
+      </div>
       <article className="card">
         <div className="spread" style={{ alignItems: "flex-start" }}>
           <div>

@@ -14,6 +14,9 @@ import type { NotificationType } from "../services/notifications";
 import { enqueueNotification } from "../services/notifications";
 import { lessonSnapshot } from "../services/lessons";
 import { payUrl } from "../services/billing";
+import { loadInvoice } from "../services/invoices";
+import { invoiceDocument, invoiceFileName, invoiceSummaryRows } from "../invoices/document";
+import { invoicePdf } from "../invoices/pdf";
 import { processPendingConversations } from "../whatsapp/inbound";
 import { sweepRateLimits } from "@/lib/rate-limit";
 import { sweepRevokedSessions } from "@/server/auth/revocation";
@@ -114,7 +117,12 @@ async function sendEmail(n: NotificationRow): Promise<Outcome> {
         one<TemplateOverride>(tx, `SELECT subject, intro FROM notification_template_overrides WHERE type = $1`, [n.type]),
       )
     : null;
-  const rendered = renderEmail(n.type, n.payload, school, override);
+  // E-mails about an invoice carry the invoice itself: a summary in the e-mail and the PDF attached.
+  // Rendered at send time, so a "payment received" e-mail carries the invoice marked as paid.
+  const invoiceId = typeof n.payload.invoice_id === "string" && n.school_id ? n.payload.invoice_id : null;
+  const invoice = invoiceId ? await withTenant(n.school_id!, (tx) => loadInvoice(tx, invoiceId, null)) : null;
+  const rendered = renderEmail(n.type, n.payload, school, override, invoice ? { rows: invoiceSummaryRows(invoiceDocument(invoice)), url: `${env.appUrl}/invoices/${invoice.id}` } : null);
+  const attachments = invoice ? [{ filename: invoiceFileName(invoice.invoice_number), content: invoicePdf(invoice), contentType: "application/pdf" }] : undefined;
   const provider = getEmailProvider();
   const res = await provider.send({
     to: n.to_address,
@@ -125,7 +133,9 @@ async function sendEmail(n: NotificationRow): Promise<Outcome> {
     replyTo: school.email ?? undefined,
     idempotencyKey: `notification-${n.id}`,
     tags: { type: n.type },
+    attachments,
   });
+  if (invoice) await withTenant(n.school_id!, (tx) => tx.query(`UPDATE invoices SET emailed_at = now() WHERE id = $1`, [invoice.id]));
   return { kind: "sent", provider: provider.name, messageId: res.id };
 }
 
@@ -197,6 +207,62 @@ export async function scheduleLessonReminders() {
   return due.length;
 }
 
+/**
+ * "Your lesson starts in 30 minutes": to the student (e-mail and/or WhatsApp,
+ * following their reminder preferences) and to the instructor (e-mail, which
+ * they can switch off in their profile). The school sets the minutes
+ * (soon_reminder_minutes, 0 = off). A lesson booked inside that window gets
+ * it straight away, and then no longer gets the earlier "lesson tomorrow"
+ * reminder, so nobody receives two reminders in one minute.
+ */
+export async function scheduleSoonReminders() {
+  const due = await withPlatform((tx) =>
+    many<{ id: string; school_id: string; student_id: string; student_email: string | null; instructor_user_id: string | null; instructor_email: string | null }>(
+      tx,
+      `SELECT l.id, l.school_id, l.student_id, s.email AS student_email,
+              i.user_id AS instructor_user_id, COALESCE(u.email, i.email) AS instructor_email
+         FROM lessons l
+         JOIN school_settings ss ON ss.school_id = l.school_id
+         JOIN students s ON s.id = l.student_id
+         JOIN instructors i ON i.id = l.instructor_id
+         LEFT JOIN users u ON u.id = i.user_id AND u.status = 'active'
+        WHERE l.status IN ('scheduled','confirmed')
+          AND l.soon_reminder_handled_at IS NULL
+          AND ss.soon_reminder_minutes > 0
+          AND l.start_time > now()
+          AND l.start_time <= now() + make_interval(mins => ss.soon_reminder_minutes)
+        LIMIT 500`,
+    ),
+  );
+  for (const l of due) {
+    await withTenant(l.school_id, async (tx) => {
+      const snap = await lessonSnapshot(tx, l.id);
+      const student = await one<{ name: string; phone: string | null }>(tx, `SELECT first_name || ' ' || last_name AS name, phone_e164 AS phone FROM students WHERE id = $1`, [l.student_id]);
+      await enqueueNotification(tx, {
+        schoolId: l.school_id,
+        type: "lesson_starting_soon",
+        to: l.student_email,
+        studentId: l.student_id,
+        lessonId: l.id,
+        payload: { lesson: snap },
+        dedupeKey: `soon:${l.id}`,
+      });
+      await enqueueNotification(tx, {
+        schoolId: l.school_id,
+        type: "instructor_lesson_soon",
+        channel: "email",
+        to: l.instructor_email,
+        userId: l.instructor_user_id,
+        lessonId: l.id,
+        payload: { lesson: snap, student_name: student?.name, student_phone: student?.phone },
+        dedupeKey: `soon-instructor:${l.id}`,
+      });
+      await tx.query(`UPDATE lessons SET soon_reminder_handled_at = now(), reminder_handled_at = COALESCE(reminder_handled_at, now()) WHERE id = $1`, [l.id]);
+    });
+  }
+  return due.length;
+}
+
 /** Mark pending payments overdue once their due date has passed in the school's timezone, and remind once. */
 export async function markOverduePayments() {
   const schools = await withPlatform((tx) => many<{ id: string; timezone: string }>(tx, `SELECT id, timezone FROM schools WHERE status IN ('trial','active')`));
@@ -257,6 +323,8 @@ export async function fillLessonPlaces() {
  */
 export async function runAllJobs() {
   const jobs: Record<string, () => Promise<unknown>> = {
+    // Before the day-ahead reminders, so a lesson booked at short notice only gets this one.
+    soonReminders: scheduleSoonReminders,
     reminders: scheduleLessonReminders,
     places: fillLessonPlaces,
     overdue: markOverduePayments,

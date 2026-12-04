@@ -78,7 +78,8 @@ test("school portal: every screen works on a phone (Arabic)", async ({ page }) =
   await page.context().addCookies([{ name: "locale", value: "ar", url: page.url() }]);
   const [s] = await sql<{ id: string }>(`SELECT id FROM students WHERE email = 'priya@abc.test'`);
   const [i] = await sql<{ id: string }>(`SELECT id FROM instructors LIMIT 1`);
-  const [l] = await sql<{ id: string }>(`SELECT id FROM lessons WHERE status = 'scheduled' ORDER BY start_time LIMIT 1`);
+  // A lesson of the owner's own school (the seed has more schools; another school's lesson is a 404 by design).
+  const [l] = await sql<{ id: string }>(`SELECT l.id FROM lessons l JOIN schools sc ON sc.id = l.school_id WHERE sc.slug = 'abc-driving' AND l.status = 'scheduled' ORDER BY l.start_time LIMIT 1`);
   const rows: Row[] = [];
   for (const p of ["/admin", "/admin/calendar", "/admin/calendar?view=week", "/admin/students", "/admin/students/import", `/students/${s!.id}`, "/admin/instructors", `/admin/instructors/${i!.id}`, "/admin/lessons/new", `/lessons/${l!.id}`, "/admin/exams", "/admin/payments", "/admin/reports", "/admin/vehicles", "/admin/team", "/admin/settings", "/admin/billing", "/admin/notifications", "/admin/messages", "/admin/whatsapp", "/admin/support", "/account"])
     rows.push(await check(page, p, "portal-ar"));

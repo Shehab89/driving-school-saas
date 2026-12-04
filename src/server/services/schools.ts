@@ -234,6 +234,7 @@ export async function updateSchoolProfileAndSettings(
     "payment_due_days",
     "auto_payment_request",
     "reminder_hours_before",
+    "soon_reminder_minutes",
     "reschedule_requires_approval",
     "ai_agent_enabled",
     "ai_agent_can_book",

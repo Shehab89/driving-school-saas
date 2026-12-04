@@ -23,7 +23,10 @@ export type NotificationType =
   | "payment_refunded"
   | "payment_disputed"
   | "slot_opened"
-  | "announcement";
+  | "announcement"
+  | "invoice_sent"
+  | "lesson_starting_soon"
+  | "instructor_lesson_soon";
 
 export interface EnqueueArgs {
   /** NULL only for platform-level accounts (SaaS admins). */
@@ -69,10 +72,11 @@ export async function enqueueNotification(tx: Tx, a: EnqueueArgs): Promise<strin
       return ids.find(Boolean) ?? null;
     }
   }
-  // Staff can switch off "a WhatsApp chat needs you" e-mails.
-  if (a.type === "handoff_requested" && a.userId) {
+  // Staff can switch off "a WhatsApp chat needs you" e-mails, and instructors the "lesson in 30 minutes" e-mail.
+  if ((a.type === "handoff_requested" || a.type === "instructor_lesson_soon") && a.userId) {
     const u = await one<{ notification_prefs: unknown }>(tx, `SELECT notification_prefs FROM users WHERE id = $1`, [a.userId]);
-    if (u && !parseUserPrefs(u.notification_prefs).handoff) return null;
+    const prefs = u ? parseUserPrefs(u.notification_prefs) : null;
+    if (prefs && !(a.type === "handoff_requested" ? prefs.handoff : prefs.lesson_soon)) return null;
   }
   return insertNotification(tx, a, a.channel ?? "email", a.to, a.dedupeKey);
 }
