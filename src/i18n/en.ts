@@ -375,6 +375,7 @@ const en = {
     rescheduledOk: "Your lesson has been moved. A confirmation e-mail is on its way.",
     rescheduleRequestedOk: "Your request was sent. The school will confirm it.",
     bookTitle: "Book a lesson",
+    lessonKind: "Kind of lesson",
     bookIntro: "Free times with your instructor and a {transmission} car. Lessons last {minutes} minutes and cost {price}.",
     bookThis: "Book this time",
     bookedOk: "Lesson booked. You'll receive a confirmation e-mail.",
@@ -443,6 +444,8 @@ const en = {
     plan: {
       title: "Plan a lesson",
       minutes: "Length",
+      kind: "Kind of lesson",
+      kindLength: "Normal length",
       sameAsStart: "Same as the meeting point",
       placeHint: "Leave the places empty to use the student's address. If there is no time to drive there, the lesson starts where your previous lesson ends.",
       submit: "Plan lesson",

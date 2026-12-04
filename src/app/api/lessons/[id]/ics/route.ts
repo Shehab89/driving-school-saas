@@ -6,6 +6,7 @@ import { jsonRoute } from "@/server/api";
 import { requireSchoolActor } from "@/server/auth/session";
 import { getI18n } from "@/i18n/server";
 import { icsEscape } from "@/server/services/calendar-feed";
+import { lessonLabel } from "@/lib/lesson-label";
 
 // Escapes \ ; , and newlines (RFC 5545 §3.3.11). The old inline version wrote "\;" in a JS string, which is just ";".
 const esc = icsEscape;
@@ -19,9 +20,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     const actor = await requireSchoolActor();
     const { t } = await getI18n();
     const l = await withTenant(actor.schoolId, (tx) =>
-      one<{ id: string; student_id: string; instructor_id: string; start_time: Date; end_time: Date; lesson_number: number; instructor: string; student: string; vehicle: string | null; school: string }>(
+      one<{ id: string; student_id: string; instructor_id: string; start_time: Date; end_time: Date; lesson_number: number; lesson_name: string | null; instructor: string; student: string; vehicle: string | null; school: string }>(
         tx,
-        `SELECT l.id, l.student_id, l.instructor_id, l.start_time, l.end_time, l.lesson_number,
+        `SELECT l.id, l.student_id, l.instructor_id, l.start_time, l.end_time, l.lesson_number, l.lesson_name,
                 i.first_name || ' ' || i.last_name AS instructor, s.first_name || ' ' || s.last_name AS student,
                 CASE WHEN v.id IS NULL THEN NULL ELSE v.brand || ' ' || v.model END AS vehicle, sc.name AS school
            FROM lessons l JOIN instructors i ON i.id = l.instructor_id JOIN students s ON s.id = l.student_id
@@ -34,7 +35,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     const isStudent = actor.role === "student" && actor.studentId === l.student_id;
     const isInstructor = actor.role === "instructor" && actor.instructorId === l.instructor_id;
     if (!isStudent && !isInstructor && !can(actor.role, "lessons:read_all")) throw new ForbiddenError();
-    const title = `${t("common.lessonNo", { number: l.lesson_number })} · ${l.school}`;
+    const title = `${lessonLabel(t, l)} · ${l.school}`;
     const who = isStudent ? `${t("common.instructor")}: ${l.instructor}` : `${t("common.student")}: ${l.student}`;
     const desc = [who, l.vehicle ? `${t("common.vehicle")}: ${l.vehicle}` : null].filter(Boolean).join("\n");
     file = [

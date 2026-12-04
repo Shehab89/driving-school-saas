@@ -39,7 +39,7 @@ export function SlotCalendar({ initial, labels, popoverId }: { initial: CalData;
   /** Load the week starting at `start`; `pick` is the day to show afterwards (default: its first day with free time). */
   const load = (start?: string, pick?: string) =>
     startLoading(async () => {
-      const r = await loadCalendar(data.lessonId, start);
+      const r = await loadCalendar(data.lessonId, start, data.kindId);
       if (r.ok) {
         setData(r.data);
         setError(null);
@@ -77,7 +77,7 @@ export function SlotCalendar({ initial, labels, popoverId }: { initial: CalData;
   const confirm = () => {
     if (!sel) return;
     startSaving(async () => {
-      const r = data.lessonId ? await moveLesson(data.lessonId, sel.slot, reason) : await bookSlot(sel.slot);
+      const r = data.lessonId ? await moveLesson(data.lessonId, sel.slot, reason) : await bookSlot(sel.slot, data.kindId);
       if (r.ok) {
         setNotice({ tone: "ok", text: r.message });
         setSel(null);

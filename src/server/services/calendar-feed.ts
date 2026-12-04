@@ -77,6 +77,7 @@ interface FeedLesson {
   end_time: Date;
   status: string;
   lesson_number: number;
+  lesson_name?: string | null;
   student: string;
   instructor: string;
   vehicle: string | null;
@@ -97,9 +98,10 @@ export function renderFeed(args: { calendarName: string; lessons: FeedLesson[]; 
       pickup_address: raw.pickup_address && raw.pickup_source === "previous_lesson" ? publicPlace(raw.pickup_address) : raw.pickup_address,
       dropoff_address: raw.dropoff_address && ["previous_lesson", "next_lesson"].includes(raw.dropoff_source ?? "") ? publicPlace(raw.dropoff_address) : raw.dropoff_address,
     };
+    const name = l.lesson_name ? `${l.lesson_name} #${l.lesson_number}` : `${L.lesson} ${l.lesson_number}`;
     const title =
-      args.view === "student" ? `${L.lesson} ${l.lesson_number} · ${l.instructor}`
-      : args.view === "instructor" ? `${l.student} · ${L.lesson} ${l.lesson_number}`
+      args.view === "student" ? `${name} · ${l.instructor}`
+      : args.view === "instructor" ? `${l.student} · ${name}`
       : `${l.student} · ${l.instructor}`;
     const desc = [
       args.view !== "instructor" ? `${L.instructor}: ${l.instructor}` : null,
@@ -173,7 +175,7 @@ export async function loadFeed(userId: string, token: string, labelsFor: (locale
   const lessons = await withTenant(u.school_id, (tx) =>
     many<FeedLesson>(
       tx,
-      `SELECT l.id, l.start_time, l.end_time, l.status, l.lesson_number,
+      `SELECT l.id, l.start_time, l.end_time, l.status, l.lesson_number, l.lesson_name,
               s.first_name || ' ' || s.last_name AS student, i.first_name || ' ' || i.last_name AS instructor,
               CASE WHEN v.id IS NULL THEN NULL ELSE v.brand || ' ' || v.model END AS vehicle,
               l.pickup_address, l.pickup_source, l.dropoff_address, l.dropoff_source

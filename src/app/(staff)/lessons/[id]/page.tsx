@@ -24,7 +24,7 @@ export default async function LessonPage({ params, searchParams }: { params: Pro
 
   const d = await withTenant(actor.schoolId, async (tx) => {
     const lesson = await one<{
-      id: string; status: string; start_time: Date; end_time: Date; lesson_number: number; price_cents: number; currency: string;
+      id: string; status: string; start_time: Date; end_time: Date; lesson_number: number; lesson_name: string | null; price_cents: number; currency: string;
       payment_status: string; price_overridden: boolean; cancellation_reason: string | null; instructor_id: string; student_id: string; notes: string | null;
       student_name: string; student_phone: string | null; student_email: string | null; current_level_id: string | null;
       level_name: string | null; level_position: number | null; instructor_name: string; vehicle: string | null; now: Date;
@@ -78,7 +78,7 @@ export default async function LessonPage({ params, searchParams }: { params: Pro
     <div className="narrow">
       <p><Link href={can(actor.role, "lessons:write_all") ? "/admin/calendar" : "/instructor/calendar"}><span className="flip" style={{ display: "inline-block" }}>←</span> {t("instructor.lesson.calendarBack")}</Link></p>
       <div className="spread">
-        <h1>{t("instructor.lesson.title", { number: l.lesson_number })}</h1>
+        <h1>{l.lesson_name ? `${l.lesson_name} · #${l.lesson_number}` : t("instructor.lesson.title", { number: l.lesson_number })}</h1>
         <StatusBadge value={l.status} t={t} />
       </div>
       <Flash searchParams={q} />

@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { Flash, sp, type SearchParams } from "@/components/ui";
+import { studentBookableKinds } from "@/server/services/lesson-kinds";
 import { CalendarPanel } from "@/components/calendar-button";
 import { withTenant } from "@/lib/db";
 import { getI18n } from "@/i18n/server";
@@ -28,17 +30,30 @@ export default async function BookPage({ searchParams }: { searchParams: SearchP
   if (!d.booking.selfBooking) {
     return (<><h1>{t("student.bookTitle")}</h1><div className="card"><p>{t("student.bookingOff")}</p></div></>);
   }
+  // The school's own lesson types that students may book; the first is the default.
+  const kinds = await withTenant(actor.schoolId, (tx) => studentBookableKinds(tx));
+  const kind = kinds.find((k) => k.id === q.kind) ?? kinds[0] ?? null;
   const price = t("student.bookIntro", {
     transmission: d.student.preferred_transmission === "automatic" ? t("student.automatic").toLowerCase() : t("student.manual").toLowerCase(),
-    minutes: d.booking.minutes,
-    price: f.money(d.booking.priceCents, d.currency),
+    minutes: kind?.minutes ?? d.booking.minutes,
+    price: f.money(kind?.price_cents ?? d.booking.priceCents, d.currency),
   });
   const alertOn = d.student.earlier_slot_alert;
   return (
     <>
       <Flash searchParams={q} />
+      {kinds.length > 1 && (
+        <nav className="chips kind-chips" aria-label={t("student.lessonKind")} data-testid="kind-chips">
+          {kinds.map((k) => (
+            <Link key={k.id} href={`/student/book?kind=${k.id}`} className={`chip${k.id === kind?.id ? " on" : ""}`} aria-current={k.id === kind?.id ? "true" : undefined} scroll={false}>
+              {k.name} · {k.minutes} {t("common.min")} · {f.money(k.price_cents, d.currency)}
+            </Link>
+          ))}
+        </nav>
+      )}
       <section className="card">
-        <CalendarPanel actor={actor} t={t} lessonId={null} price={price} />
+        {kind && kinds.length > 1 && <h2 style={{ margin: "0 0 4px", fontSize: "1.05rem" }} data-testid="kind-title">{kind.name}</h2>}
+        <CalendarPanel actor={actor} t={t} lessonId={null} price={price} kindId={kind?.id ?? null} />
       </section>
       <section className={`card slot-alert${alertOn ? " on" : ""}`} aria-labelledby="slot-alert-h" data-testid="slot-alert">
         <span className="slot-alert-icon" aria-hidden="true">

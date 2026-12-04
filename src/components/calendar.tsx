@@ -3,6 +3,7 @@ import { DateTime } from "luxon";
 import type { CalendarLesson } from "@/server/services/lessons";
 import type { Formatter, Translate } from "@/i18n";
 import { StatusBadge } from "./ui";
+import { lessonLabel } from "@/lib/lesson-label";
 
 export type CalendarView = "day" | "week" | "month";
 
@@ -13,7 +14,7 @@ export function LessonCard({ l, t, f }: { l: CalendarLesson; t: Translate; f: Fo
         <span className="time num">{f.range(l.start_time, l.end_time)}</span>
         <StatusBadge value={l.status} t={t} />
       </div>
-      <div><strong>{l.student_name}</strong> · {t("common.lessonNo", { number: l.lesson_number })}</div>
+      <div><strong>{l.student_name}</strong> · {lessonLabel(t, l)}</div>
       <div className="small muted">
         {l.level_position ? t("common.level", { position: l.level_position }) : t("common.levelNotSet")} · {l.vehicle ?? t("common.noVehicle")}
         {l.registration_number ? ` (${l.registration_number})` : ""}

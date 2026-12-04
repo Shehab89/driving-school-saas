@@ -39,7 +39,7 @@ export async function CalendarButton({
 }
 
 /** The same calendar inline on a page (Book tab, reschedule deep link). */
-export async function CalendarPanel({ actor, t, lessonId, price = null }: { actor: SchoolActor; t: Translate; lessonId: string | null; price?: string | null }) {
-  const data = await loadCalendarData(actor, lessonId);
-  return <SlotCalendar initial={data} labels={calendarLabels(t, price)} />;
+export async function CalendarPanel({ actor, t, lessonId, price = null, kindId = null }: { actor: SchoolActor; t: Translate; lessonId: string | null; price?: string | null; kindId?: string | null }) {
+  const data = await loadCalendarData(actor, lessonId, undefined, kindId);
+  return <SlotCalendar key={kindId ?? "default"} initial={data} labels={calendarLabels(t, price)} />;
 }

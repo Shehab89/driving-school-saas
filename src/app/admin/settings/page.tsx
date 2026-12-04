@@ -8,7 +8,7 @@ import { userPrincipal } from "@/server/principal";
 import { loadSchoolContext } from "@/server/scheduling/loader";
 import { updateSchoolProfileAndSettings } from "@/server/services/schools";
 import { audit } from "@/server/services/audit";
-import { savePriceList, upcomingUnbilledCount } from "@/server/services/pricing";
+import { createLessonKind, listLessonKinds, moveLessonKind, setLessonKindActive, updateLessonKind, type LessonCategory } from "@/server/services/lesson-kinds";
 import { bool, num, optStr, runAction, str } from "@/server/web";
 import { getPt } from "@/i18n/server";
 import { ptKey } from "@/i18n/portal";
@@ -59,29 +59,54 @@ async function saveSettings(fd: FormData) {
   }, { back: "/admin/settings", okMessage: pt("Settings saved") });
 }
 
-const TYPES = [
-  ["practical", ptKey("Driving lesson")],
-  ["exam_prep", ptKey("Exam preparation")],
-  ["exam", ptKey("Exam")],
-  ["assessment", ptKey("Intake / assessment")],
+const CATEGORIES = [
+  ["practical", ptKey("Normal driving lesson")],
+  ["exam_prep", ptKey("Exam training")],
+  ["exam", ptKey("Exam (CBR)")],
+  ["assessment", ptKey("Intake / trial lesson")],
 ] as const;
 
-async function savePrices(fd: FormData) {
+function kindInput(fd: FormData) {
+  const n = num(fd, "price");
+  return {
+    name: str(fd, "name"),
+    category: (CATEGORIES.find(([k]) => k === str(fd, "category"))?.[0] ?? "practical") as LessonCategory,
+    minutes: num(fd, "minutes") ?? 60,
+    priceCents: n === undefined ? 0 : Math.round(n * 100),
+    studentBookable: bool(fd, "studentBookable"),
+  };
+}
+
+async function saveKind(fd: FormData) {
   "use server";
   const pt = await getPt();
   let updated = 0;
   await runAction(async () => {
     const actor = await requireSchoolActor("pricing:write");
-    const euros = (k: string) => { const n = num(fd, k); return n === undefined ? null : Math.round(n * 100); };
-    const r = await withTenant(actor.schoolId, (tx) =>
-      savePriceList(tx, userPrincipal(actor), {
-        defaultPriceCents: euros("default_price") ?? 0,
-        typePrices: Object.fromEntries(TYPES.map(([k]) => [k, euros(`type_${k}`)])) as Record<(typeof TYPES)[number][0], number | null>,
-        applyToUpcoming: bool(fd, "applyToUpcoming"),
-      }),
-    );
-    updated = r.updated;
-  }, { back: "/admin/settings#prices", okMessage: () => (updated ? pt("Prices saved; {count} upcoming lessons updated", { count: updated }) : pt("Prices saved")) });
+    const id = str(fd, "kindId");
+    await withTenant(actor.schoolId, async (tx) => {
+      if (id) updated = (await updateLessonKind(tx, userPrincipal(actor), id, kindInput(fd), { applyToUpcoming: bool(fd, "applyToUpcoming") })).updated;
+      else await createLessonKind(tx, userPrincipal(actor), kindInput(fd));
+    });
+  }, { back: "/admin/settings#prices", okMessage: () => (updated ? pt("Lesson type saved; {count} upcoming lessons updated", { count: updated }) : pt("Lesson type saved")) });
+}
+
+async function archiveKind(fd: FormData) {
+  "use server";
+  const pt = await getPt();
+  const restore = str(fd, "restore") === "1";
+  await runAction(async () => {
+    const actor = await requireSchoolActor("pricing:write");
+    await withTenant(actor.schoolId, (tx) => setLessonKindActive(tx, userPrincipal(actor), str(fd, "kindId"), restore));
+  }, { back: "/admin/settings#prices", okMessage: restore ? pt("Lesson type is back in the list") : pt("Lesson type removed from the list. Lessons already booked keep their name.") });
+}
+
+async function moveKind(fd: FormData) {
+  "use server";
+  await runAction(async () => {
+    const actor = await requireSchoolActor("pricing:write");
+    await withTenant(actor.schoolId, (tx) => moveLessonKind(tx, userPrincipal(actor), str(fd, "kindId"), str(fd, "dir") === "up" ? "up" : "down"));
+  }, { back: "/admin/settings#prices" });
 }
 
 async function saveLevel(fd: FormData) {
@@ -161,7 +186,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Sea
          FROM level_definitions ld LEFT JOIN skills sk ON sk.level_id = ld.id GROUP BY ld.id ORDER BY ld.position`,
     ),
     wa: await one<{ phone_number_id: string; waba_id: string; display_phone_number: string }>(tx, `SELECT phone_number_id, waba_id, display_phone_number FROM whatsapp_accounts`),
-    upcoming: await upcomingUnbilledCount(tx),
+    kinds: await listLessonKinds(tx, { includeArchived: true }),
   }));
   const s = d.ctx.settings;
   const { f, pt } = await schoolI18n(actor.schoolId);
@@ -178,7 +203,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Sea
   const sections: Array<[string, string]> = [
     ["school", pt("School")],
     ["booking", pt("Booking rules")],
-    ...(owner ? [["prices", pt("Prices")] as [string, string]] : []),
+    ...(owner ? [["prices", pt("Lesson types and prices")] as [string, string]] : []),
     ["brand", pt("Logo and colour")],
     ["levels", pt("Levels")],
     ["assistant", pt("WhatsApp assistant")],
@@ -310,35 +335,55 @@ export default async function SettingsPage({ searchParams }: { searchParams: Sea
       </form>
 
       {owner && (
-        <form action={savePrices} className="card" id="prices">
-          <h2>{pt("Prices")}</h2>
-          <p className="muted small">{pt("Prices are for a {minutes}-minute lesson; longer or shorter lessons cost proportionally more or less. Leave a kind empty to use the normal price. You can also change the price of a single lesson on the lesson page.", { minutes: s.default_lesson_minutes })}</p>
-          <div className="fields">
-            <div className="field">
-              <label htmlFor="default_price">{pt("Normal price ({currency})", { currency: d.school.currency })}</label>
-              <input id="default_price" name="default_price" type="number" inputMode="decimal" step="0.01" min="0" required defaultValue={cents(s.default_lesson_price_cents)} />
-            </div>
-            {TYPES.map(([k, label]) => (
-              <div className="field" key={k}>
-                <label htmlFor={`type_${k}`}>{pt(label)}</label>
-                <input
-                  id={`type_${k}`}
-                  name={`type_${k}`}
-                  type="number"
-                  inputMode="decimal"
-                  step="0.01"
-                  min="0"
-                  placeholder={pt("{price} (normal price)", { price: f.money(s.default_lesson_price_cents, d.school.currency) })}
-                  defaultValue={s.lesson_type_prices?.[k] !== undefined ? cents(s.lesson_type_prices[k]!) : ""}
-                />
+        <section className="card" id="prices" data-testid="lesson-kinds">
+          <h2>{pt("Lesson types and prices")}</h2>
+          <p className="muted small">{pt("Give each kind of lesson your own name, length and price, for example \"Double lesson 90 min\", \"Trial lesson\" or \"Motorbike lesson\". The name is shown in the calendar, in the apps, in e-mails and on invoices. A longer or shorter lesson costs proportionally more or less.")}</p>
+          {d.kinds.filter((k) => k.is_active).map((k, i, list) => (
+            <details key={k.id} className="kind-row" data-testid="kind-row">
+              <summary><strong>{k.name}</strong> <span className="muted">· {k.minutes} {pt("min")} · {f.money(k.price_cents, d.school.currency)}{k.student_bookable ? ` · ${pt("Students can book this themselves")}` : ""}</span></summary>
+            <form action={saveKind} style={{ marginTop: 10 }}>
+              <input type="hidden" name="kindId" value={k.id} />
+              <div className="fields">
+                <div className="field"><label htmlFor={`kn-${k.id}`}>{pt("Name")}</label><input id={`kn-${k.id}`} name="name" defaultValue={k.name} maxLength={60} required /></div>
+                <div className="field"><label htmlFor={`km-${k.id}`}>{pt("Length (minutes)")}</label><input id={`km-${k.id}`} name="minutes" type="number" min={15} max={480} step={5} defaultValue={k.minutes} required /></div>
+                <div className="field"><label htmlFor={`kp-${k.id}`}>{pt("Price ({currency})", { currency: d.school.currency })}</label><input id={`kp-${k.id}`} name="price" type="number" inputMode="decimal" step="0.01" min="0" defaultValue={cents(k.price_cents)} required /></div>
+                <div className="field"><label htmlFor={`kc-${k.id}`}>{pt("Counts as")}</label><select id={`kc-${k.id}`} name="category" defaultValue={k.category}>{CATEGORIES.map(([c, label]) => <option key={c} value={c}>{pt(label)}</option>)}</select></div>
               </div>
-            ))}
-          </div>
-          <label className="check" style={{ marginBottom: 14 }}>
-            <input type="checkbox" name="applyToUpcoming" /> {pt("Also use the new prices for {count} upcoming lessons that aren't billed yet (lessons with a price set by hand keep it)", { count: d.upcoming })}
-          </label>
-          <button className="primary">{pt("Save prices")}</button>
-        </form>
+              <label className="check"><input type="checkbox" name="studentBookable" defaultChecked={k.student_bookable} /> {pt("Students can book this themselves")}</label>
+              <label className="check"><input type="checkbox" name="applyToUpcoming" /> {pt("Also use the new price for upcoming lessons of this type that aren't billed yet")}</label>
+              <div className="row" style={{ gap: 8, marginTop: 8 }}>
+                <button className="sm primary">{pt("Save")}</button>
+                {i > 0 && <button className="sm" formAction={moveKind} name="dir" value="up" aria-label={pt("Move up")}>↑</button>}
+                {i < list.length - 1 && <button className="sm" formAction={moveKind} name="dir" value="down" aria-label={pt("Move down")}>↓</button>}
+                <button className="sm ghost" formAction={archiveKind} formNoValidate>{pt("Remove")}</button>
+              </div>
+            </form>
+            </details>
+          ))}
+          <form action={saveKind} className="kind-row new" data-testid="kind-new">
+            <h3 style={{ margin: "0 0 8px", fontSize: "1rem" }}>{pt("Add a lesson type")}</h3>
+            <div className="fields">
+              <div className="field"><label htmlFor="kn-new">{pt("Name")}</label><input id="kn-new" name="name" maxLength={60} placeholder={pt("e.g. Double lesson 90 min")} required /></div>
+              <div className="field"><label htmlFor="km-new">{pt("Length (minutes)")}</label><input id="km-new" name="minutes" type="number" min={15} max={480} step={5} defaultValue={s.default_lesson_minutes} required /></div>
+              <div className="field"><label htmlFor="kp-new">{pt("Price ({currency})", { currency: d.school.currency })}</label><input id="kp-new" name="price" type="number" inputMode="decimal" step="0.01" min="0" defaultValue={cents(s.default_lesson_price_cents)} required /></div>
+              <div className="field"><label htmlFor="kc-new">{pt("Counts as")}</label><select id="kc-new" name="category" defaultValue="practical">{CATEGORIES.map(([c, label]) => <option key={c} value={c}>{pt(label)}</option>)}</select></div>
+            </div>
+            <label className="check"><input type="checkbox" name="studentBookable" defaultChecked /> {pt("Students can book this themselves")}</label>
+            <button className="primary" style={{ marginTop: 8 }}>{pt("Add lesson type")}</button>
+          </form>
+          {d.kinds.some((k) => !k.is_active) && (
+            <details style={{ marginTop: 12 }}>
+              <summary>{pt("Removed lesson types")}</summary>
+              {d.kinds.filter((k) => !k.is_active).map((k) => (
+                <form key={k.id} action={archiveKind} className="row" style={{ gap: 8, marginTop: 8 }}>
+                  <input type="hidden" name="kindId" value={k.id} /><input type="hidden" name="restore" value="1" />
+                  <span>{k.name} · {k.minutes} {pt("min")} · {f.money(k.price_cents, d.school.currency)}</span>
+                  <button className="sm">{pt("Put back")}</button>
+                </form>
+              ))}
+            </details>
+          )}
+        </section>
       )}
 
       <section className="card" id="levels">

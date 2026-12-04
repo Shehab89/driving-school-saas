@@ -18,6 +18,8 @@ export type CalRun = { state: CellState; from: number; rows: number; label: stri
 export type CalData = {
   mode: "book" | "reschedule";
   lessonId: string | null;
+  /** Booking only: the school's lesson type the calendar is showing times for (null = the default one). */
+  kindId: string | null;
   title: string;
   current: string | null;
   allowed: boolean;
@@ -38,14 +40,14 @@ export type CalData = {
 };
 
 /** Pages can show the same calendar behind two buttons; compute each distinct one once per request. */
-const weekFor = cache((schoolId: string, studentId: string, lessonId: string | null, startIso: string | undefined) =>
-  withTenant(schoolId, (tx) => (lessonId ? rescheduleGrid(tx, schoolId, studentId, lessonId, startIso) : bookingGrid(tx, schoolId, studentId, startIso))),
+const weekFor = cache((schoolId: string, studentId: string, lessonId: string | null, startIso: string | undefined, kindId: string | null) =>
+  withTenant(schoolId, (tx) => (lessonId ? rescheduleGrid(tx, schoolId, studentId, lessonId, startIso) : bookingGrid(tx, schoolId, studentId, startIso, kindId))),
 );
 
-export async function loadCalendarData(actor: SchoolActor, lessonId: string | null, startIso?: string): Promise<CalData> {
+export async function loadCalendarData(actor: SchoolActor, lessonId: string | null, startIso?: string, kindId: string | null = null): Promise<CalData> {
   const { t, f, locale, school } = await schoolI18n(actor.schoolId);
   const zone = school.timezone;
-  const g = await weekFor(actor.schoolId, actor.studentId!, lessonId, startIso);
+  const g = await weekFor(actor.schoolId, actor.studentId!, lessonId, startIso, lessonId ? null : kindId);
   const today = DateTime.now().setZone(zone).toISODate();
   const time = (iso: string) => DateTime.fromISO(iso, { zone }).toFormat("HH:mm");
   const rowOf = (iso: string) => {
@@ -83,6 +85,7 @@ export async function loadCalendarData(actor: SchoolActor, lessonId: string | nu
   return {
     mode: lessonId ? "reschedule" : "book",
     lessonId,
+    kindId: lessonId ? null : kindId,
     title: g.lesson ? t("student.picker.title", { number: g.lesson.number }) : t("student.bookTitle"),
     current: g.lesson ? `${f.date(g.lesson.start)} · ${f.range(g.lesson.start, g.lesson.end)}` : null,
     allowed: g.allowed,

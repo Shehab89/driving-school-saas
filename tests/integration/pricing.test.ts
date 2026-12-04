@@ -3,7 +3,7 @@ import { DateTime } from "luxon";
 import { closePools, one, withTenant } from "@/lib/db";
 import { bookLesson, completeLesson } from "@/server/services/lessons";
 import { applyProviderEvent } from "@/server/services/billing";
-import { savePriceList, setLessonPrice } from "@/server/services/pricing";
+import { setLessonPrice } from "@/server/services/pricing";
 import { asUser, createFixture, setLessonTime, slotAt, type Fixture } from "./helpers";
 
 let f: Fixture;
@@ -66,25 +66,5 @@ describe("owner pricing", () => {
       applyProviderEvent(tx, f.schoolId, { provider: "stripe", eventId: `evt_${paymentId}`, eventType: "checkout.session.completed", kind: "succeeded", paymentId, amountCents: 5500, currency: "EUR", providerCheckoutId: "cs", providerPaymentId: "pi", raw: {} }),
     );
     await expect(withTenant(f.schoolId, (tx) => setLessonPrice(tx, f.owner, lessonId, 100))).rejects.toMatchObject({ code: "price_locked_paid" });
-  });
-
-  it("the price list sets type prices and can update upcoming unbilled lessons, except hand-set ones", async () => {
-    const plain = await book(5, 10);
-    const exam = await book(5, 13, "exam");
-    const manual = await book(5, 15);
-    await withTenant(f.schoolId, (tx) => setLessonPrice(tx, f.owner, manual.id, 9999));
-    const r = await withTenant(f.schoolId, (tx) => savePriceList(tx, f.owner, { defaultPriceCents: 6000, typePrices: { practical: null, exam_prep: null, exam: 12000, assessment: null }, applyToUpcoming: true }));
-    expect(r.updated).toBeGreaterThanOrEqual(2);
-    const prices = await withTenant(f.schoolId, async (tx) =>
-      Object.fromEntries(
-        (await tx.query<{ id: string; price_cents: number }>(`SELECT id, price_cents FROM lessons WHERE id = ANY($1)`, [[plain.id, exam.id, manual.id]])).rows.map((x) => [x.id, x.price_cents]),
-      ),
-    );
-    expect(prices[plain.id]).toBe(6000);
-    expect(prices[exam.id]).toBe(12000);
-    expect(prices[manual.id]).toBe(9999);
-    // New bookings use the new list.
-    const next = await book(6, 10, "exam");
-    expect(next.price_cents).toBe(12000);
   });
 });

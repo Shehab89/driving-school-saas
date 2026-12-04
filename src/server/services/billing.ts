@@ -119,7 +119,7 @@ export async function createInvoiceAndPaymentForLesson(tx: Tx, p: Principal, ctx
     studentId: lesson.student_id,
     lessonId: lesson.id,
     kind: "lesson",
-    description: `Driving lesson #${lesson.lesson_number} – ${DateTime.fromJSDate(lesson.start_time, { zone: ctx.timezone }).toFormat("d LLL yyyy HH:mm")}`,
+    description: `${lesson.lesson_name ?? "Driving lesson"} #${lesson.lesson_number} – ${DateTime.fromJSDate(lesson.start_time, { zone: ctx.timezone }).toFormat("d LLL yyyy HH:mm")}`,
     amountCents: lesson.price_cents,
   });
   await tx.query(`UPDATE lessons SET payment_status = 'pending' WHERE id = $1`, [lesson.id]);
@@ -379,7 +379,7 @@ export async function createBookingInvoice(tx: Tx, p: Principal, ctx: SchoolSche
     studentId: lesson.student_id,
     lessonId: lesson.id,
     kind: "lesson",
-    description: `Driving lesson – ${DateTime.fromJSDate(lesson.start_time, { zone: ctx.timezone }).toFormat("d LLL yyyy HH:mm")}`,
+    description: `${lesson.lesson_name ?? "Driving lesson"} – ${DateTime.fromJSDate(lesson.start_time, { zone: ctx.timezone }).toFormat("d LLL yyyy HH:mm")}`,
     amountCents: lesson.price_cents,
     dueDate: lessonDay < normalDue ? lessonDay : normalDue,
   });

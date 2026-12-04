@@ -19,13 +19,14 @@ import { checkStudentReschedule } from "../policies";
 import { publicPlace } from "@/lib/travel";
 import { placePlansForSlots } from "./meeting-points";
 import { dbNow, loadSchoolContext, searchSlots } from "../scheduling/loader";
+import { studentBookableKinds } from "./lesson-kinds";
 
 export type CellState = "free" | "current" | "mine" | "taken" | "closed" | "past";
 export type GridCell = { state: CellState; start: string; end: string; slot?: string; slotStart?: string; slotEnd?: string; places?: SlotPlaces };
 /** Where an offered time would start and end. "moved" = at the previous / next lesson's place, because there is no time to drive. */
 export type SlotPlaces = { pickup: string | null; pickupMoved: boolean; dropoff: string | null; dropoffMoved: boolean };
 
-type Mode = { kind: "reschedule"; lessonId: string } | { kind: "book" };
+type Mode = { kind: "reschedule"; lessonId: string } | { kind: "book"; lessonKindId?: string | null };
 
 async function weekGrid(tx: Tx, schoolId: string, studentId: string, mode: Mode, startIso?: string) {
   const ctx = await loadSchoolContext(tx, schoolId);
@@ -49,6 +50,10 @@ async function weekGrid(tx: Tx, schoolId: string, studentId: string, mode: Mode,
     }
     minutes = Math.round((lesson.end_time.getTime() - lesson.start_time.getTime()) / 60000);
   } else {
+    // A new lesson lasts as long as the chosen kind of lesson (default: the first one students can book).
+    const bookable = await studentBookableKinds(tx);
+    const kind = bookable.find((k) => k.id === mode.lessonKindId) ?? bookable[0];
+    if (kind) minutes = kind.minutes;
     allowed = s.student_self_booking;
     if (!allowed) {
       blockedCode = "self_booking_disabled";
@@ -153,6 +158,7 @@ async function weekGrid(tx: Tx, schoolId: string, studentId: string, mode: Mode,
 
 export const rescheduleGrid = (tx: Tx, schoolId: string, studentId: string, lessonId: string, startIso?: string) =>
   weekGrid(tx, schoolId, studentId, { kind: "reschedule", lessonId }, startIso);
-export const bookingGrid = (tx: Tx, schoolId: string, studentId: string, startIso?: string) => weekGrid(tx, schoolId, studentId, { kind: "book" }, startIso);
+export const bookingGrid = (tx: Tx, schoolId: string, studentId: string, startIso?: string, lessonKindId?: string | null) =>
+  weekGrid(tx, schoolId, studentId, { kind: "book", lessonKindId }, startIso);
 
 export type RescheduleGrid = Awaited<ReturnType<typeof weekGrid>>;

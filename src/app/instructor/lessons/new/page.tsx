@@ -11,6 +11,7 @@ import { deliverNotifications } from "@/server/jobs";
 import { userPrincipal } from "@/server/principal";
 import { schoolHeader } from "@/server/school";
 import { bookLesson } from "@/server/services/lessons";
+import { defaultLessonKind, getLessonKind, listLessonKinds } from "@/server/services/lesson-kinds";
 import { num, runAction, str } from "@/server/web";
 import { requireInstructorProfile } from "../../data";
 
@@ -25,13 +26,16 @@ async function planAction(fd: FormData) {
       const tz = (await schoolHeader(actor.schoolId)).timezone;
       const start = DateTime.fromISO(`${str(fd, "date")}T${str(fd, "time")}`, { zone: tz });
       if (!start.isValid || start < DateTime.now()) throw new ValidationError(t("instructor.plan.future"));
-      const minutes = Math.min(240, Math.max(15, num(fd, "minutes") ?? 60));
       await withTenant(actor.schoolId, async (tx) => {
+        const kind = (await getLessonKind(tx, str(fd, "kind"))) ?? (await defaultLessonKind(tx));
+        // Empty length = the normal length of the chosen kind of lesson.
+        const minutes = Math.min(240, Math.max(15, num(fd, "minutes") ?? kind?.minutes ?? 60));
         const car = await one<{ default_vehicle_id: string | null }>(tx, `SELECT default_vehicle_id FROM instructors WHERE id = $1`, [actor.instructorId]);
         await bookLesson(tx, userPrincipal(actor), {
           studentId,
           slot: { start: start.toJSDate(), end: start.plus({ minutes }).toJSDate(), instructorId: actor.instructorId!, vehicleId: car?.default_vehicle_id ?? null },
           bookedVia: "staff",
+          lessonKindId: kind?.id ?? null,
           // Office rights (e.g. a one-person school's owner) may plan outside working hours; overlaps are always refused.
           overrideAvailability: true,
           pickupAddress: str(fd, "pickup"),
@@ -48,7 +52,7 @@ async function planAction(fd: FormData) {
 export default async function PlanLessonPage({ searchParams }: { searchParams: SearchParams }) {
   const q = await sp(searchParams);
   const { actor, t, locale, school } = await requireInstructorProfile();
-  const students = await withTenant(actor.schoolId, (tx) =>
+  const { students, kinds } = await withTenant(actor.schoolId, async (tx) => ({ kinds: await listLessonKinds(tx), students: await
     many<{ id: string; name: string; pickup_address: string | null }>(
       tx,
       `SELECT s.id, s.first_name || ' ' || s.last_name AS name, s.pickup_address FROM students s
@@ -57,7 +61,7 @@ export default async function PlanLessonPage({ searchParams }: { searchParams: S
         ORDER BY s.first_name`,
       [actor.instructorId],
     ),
-  );
+  }));
   const today = DateTime.now().setZone(school.timezone);
   const times = Array.from({ length: 57 }, (_, i) => 7 * 60 + i * 15).map((m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`);
   const chosen = students.find((s) => s.id === q.student);
@@ -76,10 +80,16 @@ export default async function PlanLessonPage({ searchParams }: { searchParams: S
               {students.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
           </div>
+          <div className="field">
+            <label htmlFor="kind">{t("instructor.plan.kind")}</label>
+            <select id="kind" name="kind" defaultValue={kinds[0]?.id ?? ""}>
+              {kinds.map((k) => <option key={k.id} value={k.id}>{k.name} · {k.minutes} {t("common.min")}</option>)}
+            </select>
+          </div>
           <div className="field"><label htmlFor="date">{t("common.date")}</label><DateField id="date" name="date" defaultValue={today.plus({ days: 1 }).toISODate()!} min={today.toISODate()!} locale={locale} labels={dateFieldLabels(t)} required /></div>
           <div className="row" style={{ gap: 12 }}>
             <div className="field" style={{ flex: 1 }}><label htmlFor="time">{t("common.time")}</label><select id="time" name="time" defaultValue="10:00">{times.map((x) => <option key={x}>{x}</option>)}</select></div>
-            <div className="field" style={{ flex: 1 }}><label htmlFor="minutes">{t("instructor.plan.minutes")}</label><select id="minutes" name="minutes" defaultValue="60">{[30, 45, 60, 75, 90, 120].map((m) => <option key={m} value={m}>{m} {t("common.min")}</option>)}</select></div>
+            <div className="field" style={{ flex: 1 }}><label htmlFor="minutes">{t("instructor.plan.minutes")}</label><select id="minutes" name="minutes" defaultValue=""><option value="">{t("instructor.plan.kindLength")}</option>{[30, 45, 60, 75, 90, 120].map((m) => <option key={m} value={m}>{m} {t("common.min")}</option>)}</select></div>
           </div>
           <div className="field">
             <label htmlFor="pickup">{t("student.places.meetAt")}</label>

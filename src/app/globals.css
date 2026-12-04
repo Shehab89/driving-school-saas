@@ -1109,3 +1109,9 @@ html[lang="ar"] .dp-eyebrow { text-transform: none; letter-spacing: 0; font-size
 .aud-opt input[type="radio"] { flex: none; margin: 0; }
 .aud-opt .aud-more { grid-column: 2; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-weight: 400; }
 .aud-opt select { width: auto; min-height: 36px; max-width: 100%; }
+
+/* Settings → lesson types: one bordered block per type */
+.kind-row { border-top: 1px solid var(--border); padding: 14px 0; }
+.kind-row.new { border-top-style: dashed; }
+.kind-row .check { display: flex; margin: 4px 0; }
+.kind-row > summary { cursor: pointer; padding: 2px 0; }
