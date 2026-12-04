@@ -1,0 +1,70 @@
+name: Android apps
+on:
+  push:
+    paths:
+      - "android/**"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+    inputs:
+      server_url:
+        description: "DriveDesk server address the apps open (e.g. https://app.drivedesk.nl). Empty: the app asks on first start."
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v5
+      # The Ubuntu runner already has the Android SDK (ANDROID_HOME); Gradle fetches missing platforms.
+      - name: Build test APKs (student, instructor, school)
+        working-directory: android
+        env:
+          SERVER_URL: ${{ inputs.server_url || vars.DRIVEDESK_SERVER_URL }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug -PserverUrl="$SERVER_URL" -PversionCode="${{ github.run_number }}"
+          mkdir -p ../apk
+          for app in student instructor school; do
+            cp app/build/outputs/apk/$app/debug/app-$app-debug.apk ../apk/drivedesk-$app-test.apk
+          done
+          ls -l ../apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: drivedesk-android-test-apks
+          path: apk/*.apk
+          retention-days: 30
+
+  # Starts each test APK on an Android emulator and checks it opens without crashing
+  # Waits up to 45 s per app: emulators on CI are slow to draw the first dialog.
+  # (with no server set, the first screen is the "Connect to your driving school" question;
+  # the app logs when it shows it).
+  smoke-test:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: drivedesk-android-test-apks
+          path: apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: |
+            set -e; for app in student instructor school; do adb install -r apk/drivedesk-$app-test.apk; adb logcat -c; adb shell am start -W -n nl.drivedesk.$app.test/nl.drivedesk.app.MainActivity; found=; for i in $(seq 1 15); do sleep 3; if adb logcat -d | grep -q "FATAL EXCEPTION"; then adb logcat -d | grep -A20 "FATAL EXCEPTION"; exit 1; fi; if adb logcat -d -s DriveDesk:I | grep -q "server address dialog shown"; then found=1; break; fi; done; [ -n "$found" ] || { echo "setup screen missing for $app after 45s"; adb logcat -d | tail -50; exit 1; }; adb shell pidof nl.drivedesk.$app.test; echo "$app OK"; done

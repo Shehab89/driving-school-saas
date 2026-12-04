@@ -1,0 +1,10 @@
+"setup_title" = "Verbinden met je rijschool";
+"setup_message" = "Vul het DriveDesk-adres in dat je van je rijschool hebt gekregen.";
+"setup_save" = "Verbinden";
+"setup_invalid" = "Dit adres klopt niet. Het moet beginnen met https://";
+"cancel" = "Annuleren";
+"offline_title" = "Geen verbinding";
+"offline_message" = "DriveDesk is niet bereikbaar. Controleer je internetverbinding en probeer het opnieuw.";
+"retry" = "Opnieuw proberen";
+"change_server" = "Adres wijzigen";
+"download_failed" = "Het downloaden kon niet starten.";

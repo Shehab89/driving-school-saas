@@ -1,7 +1,11 @@
+import type { Metadata } from "next";
 import { Shell } from "@/components/ui";
 import { requireSchoolPage } from "@/server/auth/session";
 import { schoolBrand, schoolHeader } from "@/server/school";
 import { soloModeFor } from "@/server/services/solo";
+
+/** The school portal can be added to a phone's home screen as "DriveDesk School". */
+export const metadata: Metadata = { manifest: "/school.webmanifest", appleWebApp: { title: "DriveDesk School", capable: true, statusBarStyle: "default" }, icons: { apple: "/app-icons/school-apple-touch.png", icon: "/app-icons/school-192.png" } };
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const actor = await requireSchoolPage("students:read_all");

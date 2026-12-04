@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_title">Verbinden met je rijschool</string>
+    <string name="setup_message">Vul het DriveDesk-adres in dat je van je rijschool hebt gekregen.</string>
+    <string name="setup_save">Verbinden</string>
+    <string name="setup_invalid">Dit adres klopt niet. Het moet beginnen met https://</string>
+    <string name="cancel">Annuleren</string>
+    <string name="offline_title">Geen verbinding</string>
+    <string name="offline_message">DriveDesk is niet bereikbaar. Controleer je internetverbinding en probeer het opnieuw.</string>
+    <string name="retry">Opnieuw proberen</string>
+    <string name="change_server">Adres wijzigen</string>
+    <string name="download_started">Downloaden…</string>
+    <string name="download_failed">Het downloaden kon niet starten.</string>
+    <string name="no_app">Geen app op deze telefoon kan deze link openen.</string>
+</resources>
