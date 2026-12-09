@@ -16,12 +16,17 @@ import { many, one, sequential, type Tx } from "@/lib/db";
 import { NotFoundError } from "@/lib/errors";
 import type { Slot } from "../scheduling/engine";
 import { checkStudentReschedule } from "../policies";
+import { publicPlace } from "@/lib/travel";
+import { placePlansForSlots } from "./meeting-points";
 import { dbNow, loadSchoolContext, searchSlots } from "../scheduling/loader";
+import { studentBookableKinds } from "./lesson-kinds";
 
 export type CellState = "free" | "current" | "mine" | "taken" | "closed" | "past";
-export type GridCell = { state: CellState; start: string; end: string; slot?: string; slotStart?: string; slotEnd?: string };
+export type GridCell = { state: CellState; start: string; end: string; slot?: string; slotStart?: string; slotEnd?: string; places?: SlotPlaces };
+/** Where an offered time would start and end. "moved" = at the previous / next lesson's place, because there is no time to drive. */
+export type SlotPlaces = { pickup: string | null; pickupMoved: boolean; dropoff: string | null; dropoffMoved: boolean };
 
-type Mode = { kind: "reschedule"; lessonId: string } | { kind: "book" };
+type Mode = { kind: "reschedule"; lessonId: string } | { kind: "book"; lessonKindId?: string | null };
 
 async function weekGrid(tx: Tx, schoolId: string, studentId: string, mode: Mode, startIso?: string) {
   const ctx = await loadSchoolContext(tx, schoolId);
@@ -45,6 +50,10 @@ async function weekGrid(tx: Tx, schoolId: string, studentId: string, mode: Mode,
     }
     minutes = Math.round((lesson.end_time.getTime() - lesson.start_time.getTime()) / 60000);
   } else {
+    // A new lesson lasts as long as the chosen kind of lesson (default: the first one students can book).
+    const bookable = await studentBookableKinds(tx);
+    const kind = bookable.find((k) => k.id === mode.lessonKindId) ?? bookable[0];
+    if (kind) minutes = kind.minutes;
     allowed = s.student_self_booking;
     if (!allowed) {
       blockedCode = "self_booking_disabled";
@@ -75,6 +84,16 @@ async function weekGrid(tx: Tx, schoolId: string, studentId: string, mode: Mode,
     ? await searchSlots(tx, ctx, { studentId, durationMinutes: minutes, ignoreLessonIds: ignore, distinctTimes: true, from: first.toJSDate(), to: last.toJSDate(), now })
     : [];
 
+  const plans = await placePlansForSlots(tx, studentId, free, ignore);
+  // Another student's end point may be their home: show only street and town.
+  const placesOf = (f: Slot): SlotPlaces | undefined => {
+    const pl = plans.get(f);
+    if (!pl) return undefined;
+    const pm = pl.pickupSource === "previous_lesson", dm = pl.dropoffSource === "next_lesson";
+    const show = (a: string | null | undefined, other: boolean) => (a ? (other ? publicPlace(a) : a) : null);
+    return { pickup: show(pl.pickup?.address, pm), pickupMoved: pm, dropoff: show(pl.dropoff?.address, dm), dropoffMoved: dm };
+  };
+
   const step = Math.max(30, s.slot_granularity_minutes);
   const toMin = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
   const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
@@ -103,7 +122,7 @@ async function weekGrid(tx: Tx, schoolId: string, studentId: string, mode: Mode,
       // Prefer a lesson starting exactly here; otherwise the latest one that still covers this band.
       const own = starts.find((f) => f.start.getTime() === t);
       const cover = own ?? [...starts].reverse().find((f) => f.start.getTime() < t && f.start.getTime() + dur >= end);
-      if (cover) return { ...base, state: "free" as const, slot: slotValue(cover), slotStart: cover.start.toISOString(), slotEnd: cover.end.toISOString() };
+      if (cover) return { ...base, state: "free" as const, slot: slotValue(cover), slotStart: cover.start.toISOString(), slotEnd: cover.end.toISOString(), places: placesOf(cover) };
       if (t < earliest || start > horizonEnd) return { ...base, state: "past" as const };
       const inHours = openToday.some((o) => toMin(o.opens_at) <= toMin(time) && toMin(time) + step <= toMin(o.closes_at));
       if (!inHours || closed) return { ...base, state: "closed" as const };
@@ -131,11 +150,15 @@ async function weekGrid(tx: Tx, schoolId: string, studentId: string, mode: Mode,
     freeCount: free.length,
     prevStart: first > today ? (prev < today ? today : prev).toISODate() : null,
     nextStart: last < horizonEnd ? last.toISODate() : null,
+    /** Bounds for the month picker: nothing before today or after the booking horizon. */
+    today: today.toISODate()!,
+    lastDay: horizonEnd.toISODate()!,
   };
 }
 
 export const rescheduleGrid = (tx: Tx, schoolId: string, studentId: string, lessonId: string, startIso?: string) =>
   weekGrid(tx, schoolId, studentId, { kind: "reschedule", lessonId }, startIso);
-export const bookingGrid = (tx: Tx, schoolId: string, studentId: string, startIso?: string) => weekGrid(tx, schoolId, studentId, { kind: "book" }, startIso);
+export const bookingGrid = (tx: Tx, schoolId: string, studentId: string, startIso?: string, lessonKindId?: string | null) =>
+  weekGrid(tx, schoolId, studentId, { kind: "book", lessonKindId }, startIso);
 
 export type RescheduleGrid = Awaited<ReturnType<typeof weekGrid>>;

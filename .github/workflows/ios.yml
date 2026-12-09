@@ -1,0 +1,59 @@
+name: iPhone apps
+on:
+  push:
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios.yml"
+  workflow_dispatch:
+    inputs:
+      server_url:
+        description: "DriveDesk server address the apps open. Empty: the app asks on first start."
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  # Builds the three iPhone apps for the iOS Simulator (no Apple account needed) and
+  # starts each one to check it opens without crashing. Real-iPhone builds for
+  # TestFlight / App Store need the owner's Apple Developer account (see docs/IOS.md).
+  build-and-smoke-test:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate Xcode project
+        working-directory: ios
+        run: brew install xcodegen && xcodegen
+      - name: Build for the simulator
+        working-directory: ios
+        env:
+          SERVER_URL: ${{ inputs.server_url || vars.DRIVEDESK_SERVER_URL }}
+        run: |
+          for t in DriveDeskStudent DriveDeskInstructor DriveDeskSchool; do
+            xcodebuild -project DriveDesk.xcodeproj -target $t -sdk iphonesimulator -configuration Debug \
+              CODE_SIGNING_ALLOWED=NO DRIVEDESK_SERVER_URL="$SERVER_URL" build | tail -3
+          done
+          ls build/Debug-iphonesimulator
+      - name: Start each app on an iPhone simulator
+        working-directory: ios
+        run: |
+          set -e
+          DEVICE=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
+          xcrun simctl boot "$DEVICE"
+          xcrun simctl bootstatus "$DEVICE" -b
+          for app in Student Instructor School; do
+            id=nl.drivedesk.$(echo $app | tr A-Z a-z)
+            xcrun simctl install "$DEVICE" "build/Debug-iphonesimulator/DriveDesk $app.app"
+            xcrun simctl launch "$DEVICE" $id
+            sleep 8
+            xcrun simctl io "$DEVICE" screenshot "screen-$app.png"
+            xcrun simctl spawn "$DEVICE" launchctl list | grep -q "$id" || { echo "$app is not running (crashed?)"; exit 1; }
+            echo "$app OK"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: drivedesk-iphone-simulator-screens
+          path: ios/screen-*.png
+          retention-days: 14

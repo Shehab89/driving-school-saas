@@ -13,7 +13,11 @@ export function calendarLabels(t: Translate, price: string | null = null): CalLa
     yours: t("student.picker.yours"), prevWeek: t("student.picker.prevWeek"), nextWeek: t("student.picker.nextWeek"),
     noneThisWeek: t("student.picker.noneThisWeek"), newTime: t("student.picker.newTime"), approvalNote: t("student.picker.approvalNote"),
     confirm: t("student.picker.confirm"), confirmRequest: t("student.picker.confirmRequest"), confirmBook: t("student.bookThis"),
+    pickDay: t("student.picker.pickDay"), pickTime: t("student.picker.pickTime"), noneThisDay: t("student.picker.noneThisDay"),
+    prevMonth: t("student.picker.prevMonth"), nextMonth: t("student.picker.nextMonth"), freeDay: t("student.picker.freeDay"),
+    today: t("common.today"), tomorrow: t("common.tomorrow"), chooseDate: t("common.chooseDate"), year: t("common.year"),
     taken409: t("student.picker.taken409"), reason: t("common.reason"), optional: t("common.optional"), close: t("common.close"), price,
+    meetAt: t("student.places.meetAt"), endsAt: t("student.places.endsAt"), movedHint: t("student.places.movedHint"),
   };
 }
 
@@ -35,7 +39,7 @@ export async function CalendarButton({
 }
 
 /** The same calendar inline on a page (Book tab, reschedule deep link). */
-export async function CalendarPanel({ actor, t, lessonId, price = null }: { actor: SchoolActor; t: Translate; lessonId: string | null; price?: string | null }) {
-  const data = await loadCalendarData(actor, lessonId);
-  return <SlotCalendar initial={data} labels={calendarLabels(t, price)} />;
+export async function CalendarPanel({ actor, t, lessonId, price = null, kindId = null }: { actor: SchoolActor; t: Translate; lessonId: string | null; price?: string | null; kindId?: string | null }) {
+  const data = await loadCalendarData(actor, lessonId, undefined, kindId);
+  return <SlotCalendar key={kindId ?? "default"} initial={data} labels={calendarLabels(t, price)} />;
 }

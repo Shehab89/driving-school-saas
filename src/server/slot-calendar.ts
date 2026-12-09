@@ -5,6 +5,7 @@ import "server-only";
  * Used to render the pop-up on the server (so it shows instantly) and by the
  * week-navigation server action.
  */
+import { cache } from "react";
 import { DateTime } from "luxon";
 import { withTenant } from "@/lib/db";
 import { tryTranslate } from "@/i18n";
@@ -12,11 +13,13 @@ import type { SchoolActor } from "@/lib/rbac";
 import { schoolI18n } from "@/server/school";
 import { bookingGrid, rescheduleGrid, type CellState } from "@/server/services/reschedule-grid";
 
-export type CalFreeCell = { row: number; slot: string; label: string; slotRow: number; slotRows: number };
+export type CalFreeCell = { row: number; slot: string; label: string; time: string; slotRow: number; slotRows: number; meet: string | null; ends: string | null; moved: boolean };
 export type CalRun = { state: CellState; from: number; rows: number; label: string | null; cells?: CalFreeCell[] };
 export type CalData = {
   mode: "book" | "reschedule";
   lessonId: string | null;
+  /** Booking only: the school's lesson type the calendar is showing times for (null = the default one). */
+  kindId: string | null;
   title: string;
   current: string | null;
   allowed: boolean;
@@ -24,20 +27,27 @@ export type CalData = {
   requiresApproval: boolean;
   minutes: number;
   range: string;
-  days: { iso: string; dow: string; date: string; today: boolean }[];
+  days: { iso: string; dow: string; date: string; long: string; today: boolean; free: number }[];
   times: string[];
   columns: CalRun[][];
   freeCount: number;
   prevStart: string | null;
   nextStart: string | null;
+  /** Month picker: first and last day that can be chosen, and the locale for month and weekday names. */
+  today: string;
+  lastDay: string;
+  locale: string;
 };
 
-export async function loadCalendarData(actor: SchoolActor, lessonId: string | null, startIso?: string): Promise<CalData> {
+/** Pages can show the same calendar behind two buttons; compute each distinct one once per request. */
+const weekFor = cache((schoolId: string, studentId: string, lessonId: string | null, startIso: string | undefined, kindId: string | null) =>
+  withTenant(schoolId, (tx) => (lessonId ? rescheduleGrid(tx, schoolId, studentId, lessonId, startIso) : bookingGrid(tx, schoolId, studentId, startIso, kindId))),
+);
+
+export async function loadCalendarData(actor: SchoolActor, lessonId: string | null, startIso?: string, kindId: string | null = null): Promise<CalData> {
   const { t, f, locale, school } = await schoolI18n(actor.schoolId);
   const zone = school.timezone;
-  const g = await withTenant(actor.schoolId, (tx) =>
-    lessonId ? rescheduleGrid(tx, actor.schoolId, actor.studentId!, lessonId, startIso) : bookingGrid(tx, actor.schoolId, actor.studentId!, startIso),
-  );
+  const g = await weekFor(actor.schoolId, actor.studentId!, lessonId, startIso, lessonId ? null : kindId);
   const today = DateTime.now().setZone(zone).toISODate();
   const time = (iso: string) => DateTime.fromISO(iso, { zone }).toFormat("HH:mm");
   const rowOf = (iso: string) => {
@@ -54,7 +64,10 @@ export async function loadCalendarData(actor: SchoolActor, lessonId: string | nu
       else runs.push({ state: c.state, from: row, rows: 1, label: null, cells: c.state === "free" ? [] : undefined });
       const run = runs[runs.length - 1]!;
       if (c.state === "free") {
-        run.cells!.push({ row, slot: c.slot!, label: `${f.shortDate(c.slotStart!)} ${f.range(c.slotStart!, c.slotEnd!)}`, slotRow: rowOf(c.slotStart!), slotRows: g.minutes / g.step });
+        const pl = c.places;
+        const meet = pl?.pickup ? (pl.pickupMoved ? t("student.places.meetPrevious", { place: pl.pickup }) : pl.pickup) : null;
+        const ends = pl?.dropoff ? (pl.dropoffMoved ? t("student.places.endNext", { place: pl.dropoff }) : pl.dropoff) : null;
+        run.cells!.push({ row, slot: c.slot!, label: `${f.shortDate(c.slotStart!)} ${f.range(c.slotStart!, c.slotEnd!)}`, time: time(c.slotStart!), slotRow: rowOf(c.slotStart!), slotRows: g.minutes / g.step, meet, ends, moved: !!(pl?.pickupMoved || pl?.dropoffMoved) });
       }
     });
     for (const r of runs) {
@@ -72,6 +85,7 @@ export async function loadCalendarData(actor: SchoolActor, lessonId: string | nu
   return {
     mode: lessonId ? "reschedule" : "book",
     lessonId,
+    kindId: lessonId ? null : kindId,
     title: g.lesson ? t("student.picker.title", { number: g.lesson.number }) : t("student.bookTitle"),
     current: g.lesson ? `${f.date(g.lesson.start)} · ${f.range(g.lesson.start, g.lesson.end)}` : null,
     allowed: g.allowed,
@@ -79,14 +93,18 @@ export async function loadCalendarData(actor: SchoolActor, lessonId: string | nu
     requiresApproval: g.requiresApproval,
     minutes: g.minutes,
     range: `${f.dayMonth(g.days[0]!)} – ${f.dayMonth(g.days[6]!)}`,
-    days: g.days.map((iso) => {
+    days: g.days.map((iso, i) => {
       const d = DateTime.fromISO(iso, { zone });
-      return { iso, dow: f.weekdayShort(d.weekday), date: d.toFormat("d/M"), today: iso === today };
+      const free = new Set(g.columns[i]!.filter((c) => c.state === "free").map((c) => c.slot)).size;
+      return { iso, dow: f.weekdayShort(d.weekday), date: d.toFormat("d/M"), long: f.date(d.toJSDate()), today: iso === today, free };
     }),
     times: g.times,
     columns,
     freeCount: g.freeCount,
     prevStart: g.prevStart,
     nextStart: g.nextStart,
+    today: g.today,
+    lastDay: g.lastDay,
+    locale,
   };
 }

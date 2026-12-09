@@ -24,15 +24,35 @@ export interface SchoolSettingsRow {
   default_lesson_price_cents: number;
   slot_granularity_minutes: number;
   buffer_minutes: number;
+  travel_speed_kmh: number;
   payment_due_days: number;
   auto_payment_request: boolean;
   reminder_hours_before: number;
+  /** Short reminder to student and instructor this many minutes before a lesson; 0 = off. */
+  soon_reminder_minutes: number;
+  /** E-mail the school a PDF copy of every invoice it issues (to invoice_copy_email, or the school's e-mail). */
+  invoice_copy: boolean;
+  invoice_copy_email: string | null;
   reschedule_requires_approval: boolean;
   ai_agent_enabled: boolean;
   ai_agent_can_book: boolean;
   student_self_booking: boolean;
+  /** Most upcoming lessons a student may self-book at once; null = no limit. */
+  max_upcoming_self_bookings: number | null;
   lesson_type_prices: Partial<Record<"practical" | "exam_prep" | "exam" | "assessment", number>>;
   school_info_for_agent: string | null;
+  payment_mode: "after_lesson" | "at_booking" | "credits";
+  vat_rate_bps: number;
+  prices_include_vat: boolean;
+  vat_number: string | null;
+  chamber_of_commerce_number: string | null;
+  iban: string | null;
+  vat_exemption_note: string | null;
+  revenue_account: string;
+  retention_months: number | null;
+  /** Ways students may pay (see src/lib/payment-methods.ts). */
+  payment_methods: string[];
+  offline_payment_note: string | null;
 }
 
 export async function loadSchoolContext(tx: Tx, schoolId: string): Promise<SchoolSchedulingContext> {

@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
+import { idOr404 } from "@/server/web";
 import { many, one, withTenant } from "@/lib/db";
 import { can } from "@/lib/rbac";
 import { durationMinutes } from "@/lib/time";
@@ -6,20 +8,27 @@ import { Flash, StatusBadge, sp, type SearchParams } from "@/components/ui";
 import { schoolI18n } from "@/server/school";
 import { requireSchoolPage } from "@/server/auth/session";
 import { loadSchoolContext } from "@/server/scheduling/loader";
-import { cancelAction, completeAction, confirmAction, noShowAction, requestPaymentAction, setPriceAction, startAction } from "./actions";
+import { cancelAction, completeAction, confirmAction, noShowAction, placesAction, requestPaymentAction, setPriceAction, startAction } from "./actions";
+import { routeUrl } from "@/lib/travel";
+import { Stars } from "@/components/ui";
+import { TopicTags } from "@/components/topic-picker";
+import { topicsForLessons } from "@/server/services/topics";
+import { reviewsForLessons } from "@/server/services/reviews";
+import { userPrincipal } from "@/server/principal";
 
 export default async function LessonPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SearchParams }) {
-  const { id } = await params;
+  const id = idOr404((await params).id);
   const q = await sp(searchParams);
   const actor = await requireSchoolPage("lessons:operate_own");
   const { t, f, locale } = await schoolI18n(actor.schoolId);
 
   const d = await withTenant(actor.schoolId, async (tx) => {
     const lesson = await one<{
-      id: string; status: string; start_time: Date; end_time: Date; lesson_number: number; price_cents: number; currency: string;
+      id: string; status: string; start_time: Date; end_time: Date; lesson_number: number; lesson_name: string | null; price_cents: number; currency: string;
       payment_status: string; price_overridden: boolean; cancellation_reason: string | null; instructor_id: string; student_id: string; notes: string | null;
       student_name: string; student_phone: string | null; student_email: string | null; current_level_id: string | null;
       level_name: string | null; level_position: number | null; instructor_name: string; vehicle: string | null; now: Date;
+      pickup_address: string | null; pickup_lat: number | null; pickup_lng: number | null; pickup_source: string | null; dropoff_address: string | null; dropoff_source: string | null; travel_minutes_before: number | null;
     }>(
       tx,
       `SELECT l.*, s.first_name || ' ' || s.last_name AS student_name, s.phone AS student_phone, s.email AS student_email,
@@ -51,9 +60,11 @@ export default async function LessonPage({ params, searchParams }: { params: Pro
       [id],
     );
     const payment = await one<{ status: string; amount_cents: number; pay_token: string }>(tx, `SELECT status, amount_cents, pay_token FROM payments WHERE lesson_id = $1 ORDER BY created_at DESC LIMIT 1`, [id]);
-    return { lesson, ctx, levels, skills, feedback, payment };
+    const topics = (await topicsForLessons(tx, [id], locale)).get(id) ?? { planned: [], covered: [] };
+    const review = (await reviewsForLessons(tx, userPrincipal(actor), [id])).get(id) ?? null;
+    return { lesson, ctx, levels, skills, feedback, payment, topics, review };
   });
-  if (!d) return <p>{t("common.notFound")}</p>;
+  if (!d) notFound();
   const { lesson: l, ctx } = d;
   const isOwn = actor.instructorId === l.instructor_id;
   if (!isOwn && !can(actor.role, "lessons:write_all")) return <p>{t("instructor.lesson.otherInstructor")}</p>;
@@ -65,12 +76,24 @@ export default async function LessonPage({ params, searchParams }: { params: Pro
 
   return (
     <div className="narrow">
-      <p><Link href="/instructor/calendar"><span className="flip" style={{ display: "inline-block" }}>←</span> {t("instructor.lesson.calendarBack")}</Link></p>
+      <p><Link href={can(actor.role, "lessons:write_all") ? "/admin/calendar" : "/instructor/calendar"}><span className="flip" style={{ display: "inline-block" }}>←</span> {t("instructor.lesson.calendarBack")}</Link></p>
       <div className="spread">
-        <h1>{t("instructor.lesson.title", { number: l.lesson_number })}</h1>
+        <h1>{l.lesson_name ? `${l.lesson_name} · #${l.lesson_number}` : t("instructor.lesson.title", { number: l.lesson_number })}</h1>
         <StatusBadge value={l.status} t={t} />
       </div>
       <Flash searchParams={q} />
+
+      {!["cancelled", "rescheduled", "completed", "no_show"].includes(l.status) && (
+        <details className="card small" id="places">
+          <summary>{t("instructor.places.change")}</summary>
+          <form action={placesAction} style={{ marginTop: 8 }}>
+            <input type="hidden" name="lessonId" value={l.id} />
+            <div className="field"><label htmlFor="pickup">{t("student.places.meetAt")}</label><input id="pickup" name="pickup" defaultValue={l.pickup_address ?? ""} maxLength={200} /></div>
+            <div className="field"><label htmlFor="dropoff">{t("student.places.endsAt")}</label><input id="dropoff" name="dropoff" defaultValue={l.dropoff_address ?? ""} maxLength={200} /></div>
+            <button className="primary sm" type="submit">{t("common.save")}</button>
+          </form>
+        </details>
+      )}
 
       <section className="card">
         <dl className="kv">
@@ -80,6 +103,14 @@ export default async function LessonPage({ params, searchParams }: { params: Pro
           <dt>{t("common.time")}</dt><dd className="num">{f.range(l.start_time, l.end_time)} ({durationMinutes(l.start_time, l.end_time)} {t("common.min")})</dd>
           <dt>{t("common.vehicle")}</dt><dd>{l.vehicle ?? t("common.noVehicle")}</dd>
           <dt>{t("common.instructor")}</dt><dd>{l.instructor_name}</dd>
+          <dt>{t("student.places.meetAt")}</dt>
+          <dd>
+            {l.pickup_address ?? <span className="muted">{t("instructor.places.unknown")}</span>}
+            {l.pickup_source === "previous_lesson" && <span className="muted small"> ({t("instructor.places.samePlace")})</span>}
+            {l.pickup_lat !== null && l.pickup_lng !== null && <> · <a href={routeUrl({ lat: l.pickup_lat, lng: l.pickup_lng })} target="_blank" rel="noopener">{t("instructor.places.route")}</a></>}
+            {l.travel_minutes_before ? <span className="muted small"> · {t("instructor.places.drive", { minutes: l.travel_minutes_before })}</span> : null}
+          </dd>
+          {l.dropoff_address && l.dropoff_address !== l.pickup_address && <><dt>{t("student.places.endsAt")}</dt><dd>{l.dropoff_address}</dd></>}
           <dt>{t("instructor.lesson.price")}</dt>
           <dd className="row" style={{ gap: 8 }}>
             <span>{f.money(l.price_cents, l.currency)}</span>
@@ -98,7 +129,7 @@ export default async function LessonPage({ params, searchParams }: { params: Pro
         <div className="row" style={{ marginBottom: 16 }}>
           {l.status === "scheduled" && <form action={confirmAction}>{hidden}<button>{t("instructor.lesson.confirm")}</button></form>}
           <form action={startAction}>{hidden}<button className="primary">{t("instructor.lesson.start")}</button></form>
-          <Link className="btn" href={`/lessons/${l.id}/reschedule`}>{t("instructor.lesson.reschedule")}</Link>
+          <Link className="btn" href={`/lessons/${l.id}/edit`}>{t("instructor.lesson.edit")}</Link>
         </div>
       )}
 
@@ -113,6 +144,20 @@ export default async function LessonPage({ params, searchParams }: { params: Pro
           </label>
           <button className="primary block" type="submit">{t("instructor.lesson.complete")}</button>
         </form>
+      )}
+
+      <section className="card">
+        <h2>{t("topics.planned")}</h2>
+        {d.topics.covered.length > 0 && <p className="small"><span className="muted">{t("topics.covered")}: </span><TopicTags topics={d.topics.covered} /></p>}
+        {d.topics.planned.length ? <TopicTags topics={d.topics.planned} /> : <p className="muted small" style={{ margin: 0 }}>{t("topics.none")}</p>}
+        {upcoming && <p style={{ margin: "8px 0 0" }}><Link className="small" href={`/lessons/${l.id}/edit`}>{t("instructor.lesson.edit")}</Link></p>}
+      </section>
+
+      {d.review && (
+        <section className="card">
+          <div className="spread"><h2 style={{ margin: 0 }}>{t("review.studentReview")}</h2><Stars value={d.review.rating} /></div>
+          {d.review.comment && <p style={{ margin: "8px 0 0", whiteSpace: "pre-wrap" }}>{d.review.comment}</p>}
+        </section>
       )}
 
       {["completed", "in_progress"].includes(l.status) && (

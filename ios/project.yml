@@ -1,0 +1,81 @@
+# Xcode project definition. Generate the .xcodeproj with XcodeGen:
+#   brew install xcodegen && cd ios && xcodegen
+# Three apps share one code base; each opens its own start page.
+name: DriveDesk
+options:
+  bundleIdPrefix: nl.drivedesk
+  deploymentTarget:
+    iOS: "15.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    GENERATE_INFOPLIST_FILE: NO
+    # Server address baked in as the default; empty = the app asks on first start.
+    # Override per build: xcodebuild ... DRIVEDESK_SERVER_URL=https://app.example.nl
+    DRIVEDESK_SERVER_URL: ""
+    CODE_SIGN_STYLE: Automatic
+targetTemplates:
+  DriveDeskApp:
+    type: application
+    platform: iOS
+    sources:
+      - path: DriveDesk
+        excludes: ["Assets-*.xcassets"]
+    info:
+      path: Generated/${target_name}-Info.plist
+      properties:
+        CFBundleDisplayName: ${display_name}
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, nl, ar]
+        DriveDeskServerURL: $(DRIVEDESK_SERVER_URL)
+        DriveDeskStartPath: ${start_path}
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UIApplicationSupportsIndirectInputEvents: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        ITSAppUsesNonExemptEncryption: false
+        # Lets a test build open a development server on the local network over http.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        NSPhotoLibraryUsageDescription: DriveDesk uses your photos only when you choose one to upload.
+        NSCameraUsageDescription: DriveDesk uses the camera only when you take a photo to upload.
+    settings:
+      base:
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+targets:
+  DriveDeskStudent:
+    templates: [DriveDeskApp]
+    templateAttributes:
+      display_name: DriveDesk Student
+      start_path: /student
+    sources: [DriveDesk/Assets-student.xcassets]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: nl.drivedesk.student
+        PRODUCT_NAME: DriveDesk Student
+  DriveDeskInstructor:
+    templates: [DriveDeskApp]
+    templateAttributes:
+      display_name: DriveDesk Instructor
+      start_path: /instructor
+    sources: [DriveDesk/Assets-instructor.xcassets]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: nl.drivedesk.instructor
+        PRODUCT_NAME: DriveDesk Instructor
+  DriveDeskSchool:
+    templates: [DriveDeskApp]
+    templateAttributes:
+      display_name: DriveDesk School
+      start_path: /admin
+    sources: [DriveDesk/Assets-school.xcassets]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: nl.drivedesk.school
+        PRODUCT_NAME: DriveDesk School

@@ -2,7 +2,8 @@
  * Transactional e-mail templates. Plain functions returning subject/html/text;
  * every interpolated value is HTML-escaped.
  */
-import { formatDate, formatMoney, formatTimeRange, durationMinutes } from "@/lib/time";
+import { formatDate, formatMoney, formatTime, formatTimeRange, durationMinutes } from "@/lib/time";
+import { readableOn } from "@/lib/color";
 import type { NotificationType } from "../services/notifications";
 
 export interface SchoolBrand {
@@ -13,10 +14,15 @@ export interface SchoolBrand {
   email: string | null;
   phone: string | null;
   address: string | null;
+  /** The school's own colour (#rrggbb) for buttons, and its logo; both optional. */
+  brand_color?: string | null;
+  logo_url?: string | null;
 }
 
 interface LessonSnap {
   lesson_number: number;
+  /** The school's own lesson type ("Dubbele les"); missing in older snapshots. */
+  lesson_name?: string | null;
   start_time: string;
   end_time: string;
   student_first_name: string;
@@ -24,6 +30,7 @@ interface LessonSnap {
   vehicle: string | null;
   price_cents?: number;
   currency?: string;
+  pickup_address?: string | null;
 }
 
 export interface Rendered {
@@ -44,21 +51,27 @@ export function escapeHtml(s: unknown): string {
 type Block = { kind: "p"; text: string } | { kind: "kv"; rows: Array<[string, string]> } | { kind: "button"; label: string; url: string };
 
 function layout(school: SchoolBrand, heading: string, blocks: Block[]): { html: string; text: string } {
+  const button = school.brand_color && /^#[0-9a-f]{6}$/i.test(school.brand_color)
+    ? { bg: school.brand_color, fg: readableOn(school.brand_color) }
+    : { bg: "#1f6feb", fg: "#fff" };
+  const logo = school.logo_url
+    ? `<img src="${escapeHtml(school.logo_url)}" alt="${escapeHtml(school.name)}" style="display:block;max-height:48px;max-width:200px;margin:0 0 20px">`
+    : "";
   const htmlBlocks = blocks
     .map((b) => {
-      if (b.kind === "p") return `<p style="margin:0 0 16px;line-height:1.5">${escapeHtml(b.text)}</p>`;
+      if (b.kind === "p") return `<p style="margin:0 0 16px;line-height:1.5;white-space:pre-line">${escapeHtml(b.text)}</p>`;
       if (b.kind === "kv")
         return `<table role="presentation" style="border-collapse:collapse;margin:0 0 16px">${b.rows
           .map(([k, v]) => `<tr><td style="padding:4px 16px 4px 0;color:#555">${escapeHtml(k)}</td><td style="padding:4px 0;font-weight:600">${escapeHtml(v)}</td></tr>`)
           .join("")}</table>`;
-      return `<p style="margin:24px 0"><a href="${escapeHtml(b.url)}" style="background:#1f6feb;color:#fff;padding:12px 20px;border-radius:6px;text-decoration:none;font-weight:600;display:inline-block">${escapeHtml(b.label)}</a></p>`;
+      return `<p style="margin:24px 0"><a href="${escapeHtml(b.url)}" style="background:${button.bg};color:${button.fg};padding:12px 20px;border-radius:6px;text-decoration:none;font-weight:600;display:inline-block">${escapeHtml(b.label)}</a></p>`;
     })
     .join("\n");
   const footer = [school.name, school.address, school.phone, school.email].filter(Boolean).join(" · ");
   const html = `<!doctype html><html><body style="margin:0;background:#f5f6f8;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1b1f24">
 <div style="max-width:560px;margin:0 auto;padding:24px">
 <div style="background:#fff;border-radius:8px;padding:28px">
-<h1 style="font-size:20px;margin:0 0 20px">${escapeHtml(heading)}</h1>
+${logo}<h1 style="font-size:20px;margin:0 0 20px">${escapeHtml(heading)}</h1>
 ${htmlBlocks}
 </div>
 <p style="font-size:12px;color:#6a737d;text-align:center;margin-top:16px">${escapeHtml(footer)}</p>
@@ -78,7 +91,7 @@ ${htmlBlocks}
 
 function lessonRows(l: LessonSnap, school: SchoolBrand): Array<[string, string]> {
   const rows: Array<[string, string]> = [
-    ["Lesson", `#${l.lesson_number}`],
+    ["Lesson", l.lesson_name ? `${l.lesson_name} · #${l.lesson_number}` : `#${l.lesson_number}`],
     ["Date", formatDate(l.start_time, school.timezone, school.locale)],
     ["Time", formatTimeRange(l.start_time, l.end_time, school.timezone)],
     ["Instructor", l.instructor_name],
@@ -87,11 +100,62 @@ function lessonRows(l: LessonSnap, school: SchoolBrand): Array<[string, string]>
   return rows;
 }
 
-export function renderEmail(type: NotificationType, payload: Record<string, unknown>, school: SchoolBrand): Rendered {
+/** A school's own wording: replaces the subject and/or the opening paragraph. {name} and {school} are filled in. */
+export interface TemplateOverride {
+  subject?: string | null;
+  intro?: string | null;
+}
+
+/** Notification types a school may reword (student-facing; security e-mails stay fixed). */
+export const OVERRIDABLE_TYPES: NotificationType[] = [
+  "student_welcome",
+  "lesson_booked",
+  "lesson_reminder",
+  "lesson_rescheduled",
+  "lesson_cancelled",
+  "lesson_completed_payment_request",
+  "booking_payment_request",
+  "package_payment_request",
+  "payment_succeeded",
+  "payment_overdue",
+  "feedback_received",
+  "slot_opened",
+  "lesson_starting_soon",
+  "invoice_sent",
+];
+
+/** The invoice an e-mail is about: summary rows and a link; the PDF itself is attached by the worker. */
+export interface InvoiceExtra {
+  rows: Array<[string, string]>;
+  url: string;
+}
+
+export function renderEmail(
+  type: NotificationType,
+  payload: Record<string, unknown>,
+  school: SchoolBrand,
+  override?: TemplateOverride | null,
+  invoice?: InvoiceExtra | null,
+): Rendered {
   const lesson = payload.lesson as LessonSnap | undefined;
   const name = (lesson?.student_first_name ?? (payload.name as string | undefined) ?? "there").trim();
   const money = (cents: unknown, cur?: unknown) => formatMoney(Number(cents), String(cur ?? school.currency), school.locale);
-  const r = (subject: string, heading: string, blocks: Block[]): Rendered => ({ subject, ...layout(school, heading, blocks) });
+  const custom = override && OVERRIDABLE_TYPES.includes(type) ? override : null;
+  const fill = (t: string) => t.replace(/\{name\}/g, name).replace(/\{school\}/g, school.name);
+  const r = (subject: string, heading: string, blocks: Block[]): Rendered => {
+    if (custom?.intro) {
+      const i = blocks.findIndex((b) => b.kind === "p");
+      if (i >= 0) blocks = blocks.map((b, j) => (j === i ? { kind: "p", text: fill(custom.intro!) } : b));
+    }
+    if (invoice) {
+      blocks = [
+        ...blocks,
+        { kind: "kv", rows: invoice.rows },
+        ...(type === "invoice_copy" ? [] : [{ kind: "p" as const, text: "Your invoice is attached to this e-mail as a PDF. You can also open it in the app." }]),
+      ];
+    }
+    return { subject: custom?.subject ? fill(custom.subject) : subject, ...layout(school, heading, blocks) };
+  };
 
   switch (type) {
     case "student_welcome":
@@ -117,6 +181,37 @@ export function renderEmail(type: NotificationType, payload: Record<string, unkn
         { kind: "kv", rows: lessonRows(lesson!, school) },
         { kind: "p", text: "Please bring your ID/learner permit." },
       ]);
+    case "lesson_starting_soon": {
+      const mins = Math.max(1, Math.round((new Date(lesson!.start_time).getTime() - Date.now()) / 60000));
+      return r(`Your driving lesson starts in ${mins} minutes`, "Your lesson starts soon", [
+        { kind: "p", text: `Hi ${name}, your driving lesson starts at ${formatTime(lesson!.start_time, school.timezone)}.` },
+        { kind: "kv", rows: [...lessonRows(lesson!, school), ...(lesson!.pickup_address ? [["Meeting place", lesson!.pickup_address] as [string, string]] : [])] },
+        { kind: "p", text: "Please bring your ID/learner permit. Running late? Let your instructor know." },
+      ]);
+    }
+    case "instructor_lesson_soon": {
+      const mins = Math.max(1, Math.round((new Date(lesson!.start_time).getTime() - Date.now()) / 60000));
+      const who = String(payload.student_name ?? lesson!.student_first_name);
+      return r(`In ${mins} min: lesson with ${who}`, "Your next lesson", [
+        { kind: "kv", rows: [
+          ["Student", who],
+          ["Time", formatTimeRange(lesson!.start_time, lesson!.end_time, school.timezone)],
+          ...(lesson!.pickup_address ? [["Meeting place", lesson!.pickup_address] as [string, string]] : []),
+          ...(payload.student_phone ? [["Phone", String(payload.student_phone)] as [string, string]] : []),
+          ...(lesson!.vehicle ? [["Vehicle", lesson!.vehicle] as [string, string]] : []),
+        ] },
+        { kind: "p", text: "You can switch these e-mails off in your profile in the instructor app." },
+      ]);
+    }
+    case "invoice_copy":
+      return r(`Copy of invoice ${String(payload.invoice_number ?? "")} – ${String(payload.student_name ?? "")}`, "Invoice copy for your records", [
+        { kind: "p", text: `Invoice ${String(payload.invoice_number ?? "")} for ${String(payload.student_name ?? "")} was issued. Your copy is attached as a PDF. All invoices are also under Bookkeeping in the portal.` },
+      ]);
+    case "invoice_sent":
+      return r(`Invoice ${String(payload.invoice_number ?? "")} – ${school.name}`, "Your invoice", [
+        { kind: "p", text: `Hi ${name}, here is your invoice from ${school.name}.` },
+        ...(payload.pay_url ? [{ kind: "button" as const, label: "Pay online", url: String(payload.pay_url) }] : []),
+      ]);
     case "lesson_rescheduled": {
       const prev = payload.previous as { start_time: string; end_time: string } | undefined;
       return r("Your lesson has been rescheduled", "New lesson time", [
@@ -131,6 +226,20 @@ export function renderEmail(type: NotificationType, payload: Record<string, unkn
         { kind: "kv", rows: lessonRows(lesson!, school) },
         { kind: "p", text: "Contact us or use your dashboard to book a new lesson." },
       ]);
+    case "slot_opened":
+      return r(`An earlier lesson time is free: ${formatDate(lesson!.start_time, school.timezone, school.locale)}`, "An earlier time just opened up", [
+        { kind: "p", text: `Hi ${name}, you asked us to tell you when an earlier lesson time opens. This one just became free:` },
+        { kind: "kv", rows: [["Date", formatDate(lesson!.start_time, school.timezone, school.locale)], ["Time", formatTimeRange(lesson!.start_time, lesson!.end_time, school.timezone)], ["Instructor", lesson!.instructor_name]] },
+        { kind: "button", label: "Book it", url: String(payload.book_url) },
+        { kind: "p", text: "A few students got this message; whoever books first gets the time. You can switch these messages off in the app under Book." },
+      ]);
+    case "announcement": {
+      const paragraphs = String(payload.body ?? "").split(/\n\s*\n/).map((t) => t.trim()).filter(Boolean);
+      return r(`${String(payload.subject)} – ${school.name}`, String(payload.subject), [
+        { kind: "p", text: `Hi ${name},` },
+        ...paragraphs.map((text) => ({ kind: "p" as const, text })),
+      ]);
+    }
     case "lesson_completed_payment_request": {
       const amount = money(payload.amount_cents, payload.currency);
       const due = formatDate(`${String(payload.due_date)}T12:00:00Z`, school.timezone, school.locale);
@@ -182,6 +291,49 @@ export function renderEmail(type: NotificationType, payload: Record<string, unkn
         { kind: "p", text: `Hi ${name}, your instructor wrote feedback on lesson #${lesson?.lesson_number} (${lesson ? formatDate(lesson.start_time, school.timezone, school.locale) : ""}).` },
         ...(payload.next_focus ? [{ kind: "kv" as const, rows: [["Next lesson focus", String(payload.next_focus)]] as Array<[string, string]> }] : []),
         { kind: "button", label: "Read it in the app", url: String(payload.app_url ?? "") },
+      ]);
+    case "password_reset":
+      return r(`${school.name}: reset your password`, "Reset your password", [
+        { kind: "p", text: "We received a request to reset the password of your account. Click the button to choose a new password." },
+        ...(payload.school_slug ? [{ kind: "kv" as const, rows: [["School ID", String(payload.school_slug)]] as Array<[string, string]> }] : []),
+        { kind: "button", label: "Choose a new password", url: String(payload.reset_url) },
+        { kind: "p", text: "This link is valid for 1 hour and can be used once. If you did not ask for this, you can ignore this e-mail; your password stays the same." },
+      ]);
+    case "password_changed":
+      return r(`${school.name}: your password was changed`, "Your password was changed", [
+        { kind: "p", text: "The password of your account was just changed, and you were signed out on other devices." },
+        { kind: "p", text: `If this wasn't you, reset your password straight away and contact ${school.name}.` },
+      ]);
+    case "booking_payment_request": {
+      const amount = money(payload.amount_cents, payload.currency);
+      const due = formatDate(`${String(payload.due_date)}T12:00:00Z`, school.timezone, school.locale);
+      return r(`Please pay for your lesson – ${amount}`, "Your lesson is booked – payment in advance", [
+        { kind: "p", text: `Hi ${name}, ${school.name} asks for payment before the lesson.` },
+        { kind: "kv", rows: [...lessonRows(lesson!, school), ["Amount due", amount], ["Pay before", due], ["Invoice", String(payload.invoice_number)]] },
+        { kind: "button", label: `Pay ${amount}`, url: String(payload.pay_url) },
+        { kind: "p", text: "If you cancel within the school's cancellation policy, an unpaid invoice is cancelled automatically." },
+      ]);
+    }
+    case "package_payment_request": {
+      const amount = money(payload.amount_cents, payload.currency);
+      return r(`${String(payload.package_name)} – ${amount}`, "Your lesson package", [
+        { kind: "p", text: `Hi ${name}, here is the payment request for your lesson package. The lessons are added to your account as soon as the payment is confirmed.` },
+        { kind: "kv", rows: [["Package", String(payload.package_name)], ["Lessons", String(payload.lesson_count)], ["Amount", amount], ["Invoice", String(payload.invoice_number)]] },
+        { kind: "button", label: `Pay ${amount}`, url: String(payload.pay_url) },
+      ]);
+    }
+    case "payment_failed":
+      return r(`Payment not completed – ${money(payload.amount_cents, payload.currency)}`, "Your payment did not go through", [
+        { kind: "p", text: `Hi ${name}, your payment of ${money(payload.amount_cents, payload.currency)} (${String(payload.reference ?? "")}) did not go through. No money was taken.` },
+        { kind: "button", label: "Try again", url: String(payload.pay_url) },
+      ]);
+    case "payment_refunded":
+      return r(`Refund – ${money(payload.amount_cents, payload.currency)}`, "Your payment was refunded", [
+        { kind: "p", text: `Hi ${name}, ${school.name} refunded ${money(payload.amount_cents, payload.currency)} (${String(payload.reference ?? "")}). Depending on your bank it can take a few working days to appear.` },
+      ]);
+    case "payment_disputed":
+      return r(`Payment disputed – ${money(payload.amount_cents, payload.currency)}`, "A payment was disputed", [
+        { kind: "p", text: `A customer disputed a payment of ${money(payload.amount_cents, payload.currency)} (${String(payload.reference ?? "")}) with their bank. Respond to the dispute in your Stripe dashboard; the payment is marked "disputed" until the bank decides.` },
       ]);
     case "whatsapp_link_code":
       return r(`${school.name}: your verification code`, "Verification code", [

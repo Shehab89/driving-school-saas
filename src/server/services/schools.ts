@@ -2,9 +2,11 @@ import { z } from "zod";
 import { many, one, withPlatform, withTenant, type Tx } from "@/lib/db";
 import { isValidTimezone } from "@/lib/time";
 import { ValidationError } from "@/lib/errors";
+import { normalizeMethods } from "@/lib/payment-methods";
 import type { Principal } from "../principal";
 import { audit } from "./audit";
 import { inviteUser } from "./students";
+import { seedDefaultLessonKinds } from "./lesson-kinds";
 
 export const createSchoolSchema = z.object({
   name: z.string().trim().min(2).max(120),
@@ -110,6 +112,12 @@ export async function createSchool(raw: z.input<typeof createSchoolSchema>, crea
     }
     await tx.query(`INSERT INTO school_opening_hours (school_id, weekday, opens_at, closes_at) VALUES ($1,6,'09:00','15:00')`, [school.id]);
     await seedDefaultLevels(tx, school.id);
+    const d = (await one<{ locale: string; default_lesson_minutes: number; default_lesson_price_cents: number }>(
+      tx,
+      `SELECT s.locale, ss.default_lesson_minutes, ss.default_lesson_price_cents FROM schools s JOIN school_settings ss ON ss.school_id = s.id WHERE s.id = $1`,
+      [school.id],
+    ))!;
+    await seedDefaultLessonKinds(tx, school.id, d.locale, d.default_lesson_minutes, d.default_lesson_price_cents);
     await inviteUser(tx, p, { role: "school_owner", email: input.ownerEmail, notificationType: "user_invite", name: input.ownerName });
   });
   return school;
@@ -229,14 +237,37 @@ export async function updateSchoolProfileAndSettings(
     "default_lesson_price_cents",
     "slot_granularity_minutes",
     "buffer_minutes",
+    "travel_speed_kmh",
     "payment_due_days",
     "auto_payment_request",
     "reminder_hours_before",
+    "soon_reminder_minutes",
+    "invoice_copy",
+    "invoice_copy_email",
     "reschedule_requires_approval",
     "ai_agent_enabled",
     "ai_agent_can_book",
+    "student_self_booking",
+    "max_upcoming_self_bookings",
     "school_info_for_agent",
+    "payment_mode",
+    "vat_rate_bps",
+    "prices_include_vat",
+    "vat_number",
+    "chamber_of_commerce_number",
+    "iban",
+    "vat_exemption_note",
+    "revenue_account",
+    "retention_months",
+    "payment_methods",
+    "offline_payment_note",
   ];
+  if (input.settings.payment_methods !== undefined) {
+    const raw = input.settings.payment_methods;
+    const methods = normalizeMethods(Array.isArray(raw) ? raw : []);
+    if (methods.length === 0) throw new ValidationError("Turn on at least one way to pay.");
+    input = { ...input, settings: { ...input.settings, payment_methods: methods } };
+  }
   const entries = Object.entries(input.settings).filter(([k, v]) => allowed.includes(k) && v !== undefined);
   if (entries.length) {
     const sets = entries.map(([k], i) => `${k} = $${i + 2}`).join(", ");

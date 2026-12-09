@@ -11,6 +11,7 @@ import { audit } from "./audit";
 import { nextStudentNumber } from "./billing";
 import { enqueueNotification } from "./notifications";
 import { getProgressSummary } from "./progress";
+import { assertPlanLimit } from "./plan-limits";
 
 /** Best-effort E.164 normalisation. Numbers without a country code are kept only as raw text. */
 export function toE164(raw: string | null | undefined): string | null {
@@ -71,6 +72,7 @@ export async function createStudent(tx: Tx, p: Principal, raw: CreateStudentInpu
   if (p.type === "user" && !can(p.actor.role, "students:write")) throw new ForbiddenError();
   const input = createStudentSchema.parse(raw);
   if (input.createLogin && !input.email) throw new ValidationError("An e-mail address is required to create a student login.");
+  await assertPlanLimit(tx, p.schoolId, "students");
   const number = await nextStudentNumber(tx, p.schoolId);
   const student = (await one<{ id: string }>(
     tx,
@@ -164,9 +166,9 @@ export async function assertCanViewStudent(tx: Tx, p: Principal, studentId: stri
 
 export async function getStudentDashboard(tx: Tx, schoolId: string, studentId: string, locale = "en") {
   const ctx = await loadSchoolContext(tx, schoolId);
-  const student = await one<{ id: string; first_name: string; last_name: string; student_number: string; email: string | null; phone: string | null; preferred_transmission: string; license_category: string }>(
+  const student = await one<{ id: string; first_name: string; last_name: string; student_number: string; email: string | null; phone: string | null; preferred_transmission: string; license_category: string; earlier_slot_alert: boolean }>(
     tx,
-    `SELECT id, first_name, last_name, student_number, email, phone, preferred_transmission, license_category FROM students WHERE id = $1`,
+    `SELECT id, first_name, last_name, student_number, email, phone, preferred_transmission, license_category, earlier_slot_alert FROM students WHERE id = $1`,
     [studentId],
   );
   if (!student) throw new NotFoundError("Student");
@@ -184,18 +186,20 @@ export async function getStudentDashboard(tx: Tx, schoolId: string, studentId: s
         ORDER BY l.start_time DESC LIMIT 1`,
       [studentId],
     ),
-    () => many<{ id: string; lesson_number: number; start_time: Date; end_time: Date; status: string; instructor_name: string; vehicle: string | null }>(
+    () => many<{ id: string; lesson_number: number; lesson_name: string | null; start_time: Date; end_time: Date; status: string; instructor_name: string; vehicle: string | null;
+                 pickup_address: string | null; pickup_source: string | null; dropoff_address: string | null; dropoff_source: string | null }>(
       tx,
-      `SELECT l.id, l.lesson_number, l.start_time, l.end_time, l.status, i.first_name AS instructor_name,
-              CASE WHEN v.id IS NULL THEN NULL ELSE v.brand || ' ' || v.model END AS vehicle
+      `SELECT l.id, l.lesson_number, l.lesson_name, l.start_time, l.end_time, l.status, i.first_name AS instructor_name,
+              CASE WHEN v.id IS NULL THEN NULL ELSE v.brand || ' ' || v.model END AS vehicle,
+              l.pickup_address, l.pickup_source, l.dropoff_address, l.dropoff_source
          FROM lessons l JOIN instructors i ON i.id = l.instructor_id LEFT JOIN vehicles v ON v.id = l.vehicle_id
         WHERE l.student_id = $1 AND l.status IN ('scheduled','confirmed','in_progress') AND l.end_time > $2
         ORDER BY l.start_time LIMIT 5`,
       [studentId, now],
     ),
-    () => many<{ id: string; lesson_number: number; start_time: Date; end_time: Date; status: string; instructor_name: string; payment_status: string; has_feedback: boolean; strengths: string | null; next_focus: string | null }>(
+    () => many<{ id: string; lesson_number: number; lesson_name: string | null; start_time: Date; end_time: Date; status: string; instructor_name: string; payment_status: string; has_feedback: boolean; strengths: string | null; next_focus: string | null }>(
       tx,
-      `SELECT l.id, l.lesson_number, l.start_time, l.end_time, l.status, i.first_name AS instructor_name, l.payment_status,
+      `SELECT l.id, l.lesson_number, l.lesson_name, l.start_time, l.end_time, l.status, i.first_name AS instructor_name, l.payment_status,
               (f.id IS NOT NULL) AS has_feedback, f.strengths, f.next_focus
          FROM lessons l JOIN instructors i ON i.id = l.instructor_id
          LEFT JOIN lesson_feedback f ON f.lesson_id = l.id AND f.visible_to_student
@@ -203,9 +207,9 @@ export async function getStudentDashboard(tx: Tx, schoolId: string, studentId: s
         ORDER BY l.start_time DESC LIMIT 50`,
       [studentId],
     ),
-    () => many<{ id: string; amount_cents: number; currency: string; status: string; due_date: string; paid_at: Date | null; reference: string; pay_token: string; lesson_number: number | null; lesson_start: Date | null }>(
+    () => many<{ id: string; amount_cents: number; currency: string; status: string; due_date: string; paid_at: Date | null; reference: string; pay_token: string; invoice_id: string | null; lesson_number: number | null; lesson_start: Date | null }>(
       tx,
-      `SELECT p.id, p.amount_cents, p.currency, p.status, p.due_date, p.paid_at, p.reference, p.pay_token,
+      `SELECT p.id, p.amount_cents, p.currency, p.status, p.due_date, p.paid_at, p.reference, p.pay_token, p.invoice_id,
               l.lesson_number, l.start_time AS lesson_start
          FROM payments p LEFT JOIN lessons l ON l.id = p.lesson_id
         WHERE p.student_id = $1 AND p.status <> 'cancelled'

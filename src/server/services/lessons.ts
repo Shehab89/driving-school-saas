@@ -1,4 +1,5 @@
 import { DateTime } from "luxon";
+import { assignLessonPlaces, overrideLessonPlaces } from "./meeting-points";
 import { many, one, type Tx } from "@/lib/db";
 import { ConflictError, ForbiddenError, NotFoundError, PolicyError, ValidationError } from "@/lib/errors";
 import { can } from "@/lib/rbac";
@@ -8,8 +9,18 @@ import { dbNow, loadSchoolContext, revalidateSlot, searchSlots, type SchoolSched
 import type { Slot } from "../scheduling/engine";
 import { audit } from "./audit";
 import { enqueueNotification } from "./notifications";
-import { createInvoiceAndPaymentForLesson, createCancellationFeeInvoice } from "./billing";
+import { offerFreedSlot } from "./slot-alerts";
+import {
+  consumeCreditForLesson,
+  createBookingInvoice,
+  createCancellationFeeInvoice,
+  createInvoiceAndPaymentForLesson,
+  creditSummary,
+  moveLessonBilling,
+  settleCancelledLessonBilling,
+} from "./billing";
 import { applyProgressUpdate, type SkillUpdate } from "./progress";
+import { defaultLessonKind, getLessonKind, kindPrice, studentBookableKinds } from "./lesson-kinds";
 
 export interface LessonRow {
   id: string;
@@ -22,6 +33,8 @@ export interface LessonRow {
   status: LessonStatus;
   lesson_number: number;
   lesson_type: string;
+  lesson_kind_id: string | null;
+  lesson_name: string | null;
   price_cents: number;
   currency: string;
   payment_status: string;
@@ -92,6 +105,7 @@ export async function lessonSnapshot(tx: Tx, lessonId: string) {
   return one<{
     lesson_id: string;
     lesson_number: number;
+    lesson_name: string | null;
     start_time: string;
     end_time: string;
     student_id: string;
@@ -102,9 +116,10 @@ export async function lessonSnapshot(tx: Tx, lessonId: string) {
     vehicle: string | null;
     price_cents: number;
     currency: string;
+    pickup_address: string | null;
   }>(
     tx,
-    `SELECT l.id AS lesson_id, l.lesson_number, l.start_time, l.end_time, l.price_cents, l.currency,
+    `SELECT l.id AS lesson_id, l.lesson_number, l.lesson_name, l.start_time, l.end_time, l.price_cents, l.currency, l.pickup_address,
             s.id AS student_id, s.first_name AS student_first_name, s.email AS student_email, s.phone_e164 AS student_phone_e164,
             i.first_name || ' ' || i.last_name AS instructor_name,
             CASE WHEN v.id IS NULL THEN NULL ELSE v.brand || ' ' || v.model END AS vehicle
@@ -125,12 +140,19 @@ export interface BookLessonInput {
   studentId: string;
   slot: Slot;
   lessonType?: "practical" | "exam_prep" | "exam" | "assessment";
+  /** The school's own lesson type; sets the name, the category and the price. Empty = the first type of lessonType's category. */
+  lessonKindId?: string | null;
   priceCents?: number;
   notes?: string;
   /** Staff can place a lesson outside the published availability; DB constraints still prevent double booking. */
   overrideAvailability?: boolean;
   bookedVia: "staff" | "student_portal" | "whatsapp_agent";
   rescheduledFromId?: string;
+  /** Topics (skill ids) the lesson will cover. A moved lesson keeps the topics of the one it replaces. */
+  plannedTopicIds?: string[];
+  /** Meeting / end point typed in by the instructor or office; empty = the student's usual place (or the automatic choice). */
+  pickupAddress?: string | null;
+  dropoffAddress?: string | null;
 }
 
 export async function bookLesson(tx: Tx, p: Principal, input: BookLessonInput): Promise<LessonRow> {
@@ -156,11 +178,29 @@ export async function bookLesson(tx: Tx, p: Principal, input: BookLessonInput): 
     throw new PolicyError("Online booking is turned off by the school.", "self_booking_disabled");
   }
 
+  // A student (or the WhatsApp assistant for them) may only hold a limited number
+  // of upcoming lessons, so one person cannot fill an instructor's calendar. Staff are not capped.
+  const cap = ctx.settings.max_upcoming_self_bookings;
+  if ((studentSelfService || p.type === "ai_agent") && !input.rescheduledFromId && cap != null) {
+    const upcoming = await one<{ n: number }>(
+      tx,
+      `SELECT count(*)::int AS n FROM lessons WHERE student_id = $1 AND status IN ('scheduled','confirmed') AND start_time > now()`,
+      [input.studentId],
+    );
+    if ((upcoming?.n ?? 0) >= cap) {
+      throw new PolicyError(`You already have ${cap} upcoming lessons booked. You can book a new one after your next lesson.`, "booking_limit_reached", { max: cap });
+    }
+  }
+
   const minutes = Math.round((input.slot.end.getTime() - input.slot.start.getTime()) / 60000);
   if (minutes < 15) throw new ValidationError("Lesson is too short");
 
   let slot: Slot | null = input.slot;
-  const staffOverride = input.overrideAvailability && isStaff(p);
+  // Office staff may plan outside working hours; an instructor may do so in their own calendar
+  // (planning a lesson, or moving their own lesson; access was checked above or by the reschedule).
+  // Overlaps stay impossible: the database refuses them.
+  const ownCalendar = p.type === "user" && p.actor.role === "instructor" && p.actor.instructorId === input.slot.instructorId;
+  const staffOverride = input.overrideAvailability && (isStaff(p) || (isInstructorOrStaff(p) && (!!input.rescheduledFromId || ownCalendar)));
   if (!staffOverride) {
     slot = await revalidateSlot(
       tx,
@@ -171,15 +211,35 @@ export async function bookLesson(tx: Tx, p: Principal, input: BookLessonInput): 
     if (!slot) throw new ConflictError("This time slot is no longer available. Please pick another one.", "slot_taken");
   }
 
+  // Prepaid schools: students and the assistant can only book what is covered by credit.
+  if (ctx.settings.payment_mode === "credits" && !input.rescheduledFromId && !isInstructorOrStaff(p)) {
+    const c = await creditSummary(tx, input.studentId);
+    if (c.balance - c.upcoming <= 0) {
+      throw new PolicyError("You have no lesson credit left. Buy a lesson package first.", "no_credit", { balance: c.balance, upcoming: c.upcoming });
+    }
+  }
+
+  // The school's own lesson type: its name goes on the lesson, its category keeps exams, reports and CBR working.
+  let kind = input.lessonKindId ? await getLessonKind(tx, input.lessonKindId) : null;
+  if (input.lessonKindId && (!kind || (!kind.is_active && !input.rescheduledFromId))) throw new ValidationError("Choose a lesson type.");
+  if (kind && (studentSelfService || p.type === "ai_agent") && !input.rescheduledFromId && !kind.student_bookable) {
+    throw new PolicyError("This kind of lesson can only be booked by the school.", "lesson_kind_not_bookable");
+  }
+  if (!kind && (studentSelfService || p.type === "ai_agent") && !input.rescheduledFromId) kind = (await studentBookableKinds(tx))[0] ?? null;
+  if (!kind) kind = await defaultLessonKind(tx, input.lessonType ?? "practical");
+  const lessonType = kind?.category ?? input.lessonType ?? "practical";
+  const normalPrice = kind ? kindPrice(kind, minutes) : priceForDuration(ctx, minutes, lessonType);
+
   const manualPrice = isStaff(p) && input.priceCents !== undefined;
-  const priceCents = manualPrice ? input.priceCents! : priceForDuration(ctx, minutes, input.lessonType ?? "practical");
+  const priceCents = manualPrice ? input.priceCents! : normalPrice;
   const createdBy = p.type === "user" ? p.actor.userId : null;
   // Insert; the exclusion constraints are the final, race-proof guard.
   const lesson = (await one<LessonRow>(
     tx,
     `INSERT INTO lessons (school_id, student_id, instructor_id, vehicle_id, start_time, end_time, status,
-                          lesson_number, lesson_type, price_cents, currency, booked_via, created_by, notes, rescheduled_from_id, price_overridden)
-     VALUES ($1,$2,$3,$4,$5,$6,'scheduled', 1, $7,$8,$9,$10,$11,$12,$13,$14)
+                          lesson_number, lesson_type, price_cents, currency, booked_via, created_by, notes, rescheduled_from_id, price_overridden,
+                          lesson_kind_id, lesson_name)
+     VALUES ($1,$2,$3,$4,$5,$6,'scheduled', 1, $7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
      RETURNING *`,
     [
       p.schoolId,
@@ -188,22 +248,49 @@ export async function bookLesson(tx: Tx, p: Principal, input: BookLessonInput): 
       slot.vehicleId,
       slot.start,
       slot.end,
-      input.lessonType ?? "practical",
+      lessonType,
       priceCents,
       ctx.currency,
       input.bookedVia,
       createdBy,
       input.notes ?? null,
       input.rescheduledFromId ?? null,
-      manualPrice && priceCents !== priceForDuration(ctx, minutes, input.lessonType ?? "practical"),
+      manualPrice && priceCents !== normalPrice,
+      kind?.id ?? null,
+      kind?.name ?? null,
     ],
   ))!;
   if (student.status === "lead") {
     await tx.query(`UPDATE students SET status = 'active' WHERE id = $1`, [student.id]);
   }
   await renumberStudentLessons(tx, input.studentId);
+  if (input.rescheduledFromId) {
+    await tx.query(
+      `INSERT INTO lesson_topics (school_id, lesson_id, skill_id, kind, created_by)
+       SELECT school_id, $2, skill_id, 'planned', created_by FROM lesson_topics WHERE lesson_id = $1 AND kind = 'planned'
+       ON CONFLICT DO NOTHING`,
+      [input.rescheduledFromId, lesson.id],
+    );
+  }
+  if (input.plannedTopicIds?.length) {
+    const ids = input.plannedTopicIds.filter((id) => /^[0-9a-f-]{36}$/i.test(id)).slice(0, 30);
+    await tx.query(
+      `INSERT INTO lesson_topics (school_id, lesson_id, skill_id, kind, created_by)
+       SELECT $1, $2, id, 'planned', $4 FROM skills WHERE id = ANY($3::uuid[]) AND is_active
+       ON CONFLICT DO NOTHING`,
+      [p.schoolId, lesson.id, ids, createdBy],
+    );
+  }
+  // Where the lesson starts and ends: the student's place, or the previous/next lesson's when there is no time to drive.
+  await assignLessonPlaces(tx, lesson.id, input.rescheduledFromId ? [input.rescheduledFromId] : []);
+  if ((input.pickupAddress || input.dropoffAddress) && isInstructorOrStaff(p)) {
+    await overrideLessonPlaces(tx, lesson.id, { pickup: input.pickupAddress, dropoff: input.dropoffAddress });
+  }
   await audit(tx, p, "lesson.booked", "lesson", lesson.id, { start: slot.start, instructor: slot.instructorId, via: input.bookedVia });
 
+  if (!input.rescheduledFromId && ctx.settings.payment_mode === "at_booking" && lesson.price_cents > 0) {
+    await createBookingInvoice(tx, p, ctx, lesson);
+  }
   if (!input.rescheduledFromId) {
     const snap = await lessonSnapshot(tx, lesson.id);
     await enqueueNotification(tx, {
@@ -318,10 +405,16 @@ export async function completeLesson(tx: Tx, p: Principal, lessonId: string, inp
   const ctx = await loadSchoolContext(tx, p.schoolId);
   const paymentRequired = (input.paymentRequired ?? ctx.settings.auto_payment_request) && l.price_cents > 0;
   let payment: { id: string } | null = null;
-  if (paymentRequired) payment = await createInvoiceAndPaymentForLesson(tx, p, ctx, l);
+  if (paymentRequired) payment = await billCompletedLesson(tx, p, ctx, l);
 
   await audit(tx, p, "lesson.completed", "lesson", lessonId, { payment_id: payment?.id ?? null });
   return { lessonId, paymentId: payment?.id ?? null };
+}
+
+/** Bill a lesson that took place: from prepaid credit when the school uses packages, otherwise an invoice (idempotent). */
+async function billCompletedLesson(tx: Tx, p: Principal, ctx: SchoolSchedulingContext, l: LessonRow): Promise<{ id: string } | null> {
+  if (ctx.settings.payment_mode === "credits" && l.payment_status === "not_required" && (await consumeCreditForLesson(tx, p, l))) return null;
+  return createInvoiceAndPaymentForLesson(tx, p, ctx, l);
 }
 
 export async function markNoShow(tx: Tx, p: Principal, lessonId: string, chargeFee = true) {
@@ -335,7 +428,7 @@ export async function markNoShow(tx: Tx, p: Principal, lessonId: string, chargeF
   // A no-show is billed like the lesson itself when the school charges for it.
   if (chargeFee && l.price_cents > 0) {
     const ctx = await loadSchoolContext(tx, p.schoolId);
-    await createInvoiceAndPaymentForLesson(tx, p, ctx, l);
+    await billCompletedLesson(tx, p, ctx, l);
   }
   await audit(tx, p, "lesson.no_show", "lesson", lessonId);
 }
@@ -369,6 +462,8 @@ export async function cancelLesson(tx: Tx, p: Principal, lessonId: string, reaso
     [lessonId, reason, p.type === "user" ? p.actor.userId : null],
   );
   await renumberStudentLessons(tx, l.student_id);
+  // Pay-in-advance: an unpaid invoice for this lesson is voided; a paid one is flagged for refund.
+  await settleCancelledLessonBilling(tx, p, lessonId);
 
   const late = isLateCancellation({
     lessonStart: l.start_time,
@@ -390,6 +485,8 @@ export async function cancelLesson(tx: Tx, p: Principal, lessonId: string, reaso
     payload: { lesson: snap, reason },
     dedupeKey: `lesson_cancelled:${lessonId}`,
   });
+  // The time is free again: tell students who asked for an earlier lesson.
+  await offerFreedSlot(tx, l);
   await audit(tx, p, "lesson.cancelled", "lesson", lessonId, { reason, late });
 }
 
@@ -435,6 +532,12 @@ export async function rescheduleLesson(
   if (slot.end.getTime() - slot.start.getTime() !== durationMs) throw new ValidationError("The new slot must have the same duration.");
 
   const requestedBy = p.type === "user" ? p.actor.userId : null;
+  const open = await one<{ id: string }>(tx, `SELECT id FROM reschedule_requests WHERE lesson_id = $1 AND status IN ('pending','approved')`, [lessonId]);
+  if (open) {
+    // The student already asked to move this lesson. Staff moving it settle that request; a student waits for the answer.
+    if (!staffLike) throw new PolicyError("You already asked to move this lesson. Please wait for the school's answer.", "reschedule_pending");
+    await tx.query(`UPDATE reschedule_requests SET status = 'cancelled', decided_at = now(), decided_by = $2 WHERE id = $1`, [open.id, requestedBy]);
+  }
   const request = (await one<{ id: string }>(
     tx,
     `INSERT INTO reschedule_requests (school_id, lesson_id, student_id, requested_by, channel, original_start, original_end,
@@ -473,11 +576,14 @@ async function applyReschedule(tx: Tx, p: Principal, original: LessonRow, slot: 
     studentId: original.student_id,
     slot,
     lessonType: original.lesson_type as BookLessonInput["lessonType"],
+    lessonKindId: original.lesson_kind_id,
     priceCents: original.price_cents,
     bookedVia: channel === "staff" ? "staff" : channel === "whatsapp_agent" ? "whatsapp_agent" : "student_portal",
     overrideAvailability: !validateSlot,
     rescheduledFromId: original.id,
   });
+  // An invoice already issued for the lesson (pay in advance) follows it to the new time.
+  await moveLessonBilling(tx, original.id, newLesson.id);
   // Price (and whether the owner set it by hand) is preserved for student-initiated moves too.
   await tx.query(
     `UPDATE lessons SET price_cents = $2, price_overridden = (SELECT price_overridden FROM lessons WHERE id = $3) WHERE id = $1`,
@@ -495,6 +601,8 @@ async function applyReschedule(tx: Tx, p: Principal, original: LessonRow, slot: 
     payload: { lesson: snap, previous: snapOld },
     dedupeKey: `lesson_rescheduled:${newLesson.id}`,
   });
+  // The old time is free again (unless the new one overlaps it): offer it to students waiting for an earlier lesson.
+  if (new Date(slot.start) >= original.end_time || new Date(slot.end) <= original.start_time) await offerFreedSlot(tx, original);
   await audit(tx, p, "lesson.rescheduled", "lesson", original.id, { new_lesson_id: newLesson.id, new_start: slot.start });
   return newLesson;
 }
@@ -548,6 +656,7 @@ export interface CalendarLesson {
   end_time: Date;
   status: LessonStatus;
   lesson_number: number;
+  lesson_name: string | null;
   payment_status: string;
   student_id: string;
   student_name: string;
@@ -560,18 +669,22 @@ export interface CalendarLesson {
   vehicle: string | null;
   registration_number: string | null;
   has_feedback: boolean;
+  pickup_address: string | null; pickup_lat: number | null; pickup_lng: number | null; pickup_source: string | null;
+  dropoff_address: string | null; dropoff_lat: number | null; dropoff_lng: number | null; dropoff_source: string | null;
+  travel_minutes_before: number | null;
 }
 
 export async function listCalendarLessons(tx: Tx, args: { from: Date; to: Date; instructorId?: string | null; studentId?: string | null }) {
   return many<CalendarLesson>(
     tx,
-    `SELECT l.id, l.start_time, l.end_time, l.status, l.lesson_number, l.payment_status,
+    `SELECT l.id, l.start_time, l.end_time, l.status, l.lesson_number, l.lesson_name, l.payment_status,
             s.id AS student_id, s.first_name || ' ' || s.last_name AS student_name, s.phone AS student_phone,
             ld.name AS level_name, ld.position AS level_position,
             i.id AS instructor_id, i.first_name || ' ' || i.last_name AS instructor_name, i.color AS instructor_color,
             CASE WHEN v.id IS NULL THEN NULL ELSE v.brand || ' ' || v.model END AS vehicle, v.registration_number,
             EXISTS (SELECT 1 FROM lesson_feedback f WHERE f.lesson_id = l.id
-                     AND COALESCE(f.strengths, f.weaknesses, f.practice_items, f.next_focus) IS NOT NULL) AS has_feedback
+                     AND COALESCE(f.strengths, f.weaknesses, f.practice_items, f.next_focus) IS NOT NULL) AS has_feedback,
+            l.pickup_address, l.pickup_lat, l.pickup_lng, l.pickup_source, l.dropoff_address, l.dropoff_lat, l.dropoff_lng, l.dropoff_source, l.travel_minutes_before
        FROM lessons l
        JOIN students s ON s.id = l.student_id
        JOIN instructors i ON i.id = l.instructor_id

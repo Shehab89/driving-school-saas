@@ -19,10 +19,10 @@ g.__dsaPools ??= {};
 pg.types.setTypeParser(1082, (v) => v);
 
 function appPool(): pg.Pool {
-  return (g.__dsaPools!.app ??= new pg.Pool({ connectionString: env.databaseUrl, max: 10 }));
+  return (g.__dsaPools!.app ??= new pg.Pool({ connectionString: env.databaseUrl, max: env.databasePoolMax }));
 }
 function platformPool(): pg.Pool {
-  return (g.__dsaPools!.platform ??= new pg.Pool({ connectionString: env.databasePlatformUrl, max: 5 }));
+  return (g.__dsaPools!.platform ??= new pg.Pool({ connectionString: env.databasePlatformUrl, max: Math.max(5, Math.ceil(env.databasePoolMax / 3)) }));
 }
 
 async function inTransaction<T>(pool: pg.Pool, setup: (c: pg.PoolClient) => Promise<void>, fn: (tx: Tx) => Promise<T>): Promise<T> {
@@ -88,4 +88,24 @@ export async function sequential<T extends readonly (() => Promise<unknown>)[] |
 export async function closePools() {
   await Promise.all([g.__dsaPools?.app?.end(), g.__dsaPools?.platform?.end()]);
   g.__dsaPools = {};
+}
+
+/**
+ * Run fn only if no other process holds the named advisory lock (session-level,
+ * on its own platform connection). Returns { ran: false } when another app
+ * instance is already doing the work.
+ */
+export async function withExclusiveLock<T>(key: number, fn: () => Promise<T>): Promise<{ ran: true; result: T } | { ran: false }> {
+  const client = await platformPool().connect();
+  try {
+    const { rows } = await client.query<{ ok: boolean }>("SELECT pg_try_advisory_lock($1) AS ok", [key]);
+    if (!rows[0]?.ok) return { ran: false };
+    try {
+      return { ran: true, result: await fn() };
+    } finally {
+      await client.query("SELECT pg_advisory_unlock($1)", [key]).catch(() => {});
+    }
+  } finally {
+    client.release();
+  }
 }

@@ -11,15 +11,17 @@ import { userPrincipal } from "@/server/principal";
 import { schoolI18n } from "@/server/school";
 import { loadCalendarData, type CalData } from "@/server/slot-calendar";
 import { bookLesson, rescheduleLesson } from "@/server/services/lessons";
+import { log } from "@/lib/log";
+import { flashUrl } from "@/lib/flash";
 
-type Result = { ok: true; pending: boolean; message: string } | { ok: false; code: string; message: string };
+type Result = { ok: true; pending: boolean; message: string; next: string } | { ok: false; code: string; message: string };
 
 function errorMessage(locale: Parameters<typeof tryTranslate>[0], err: unknown) {
   if (err instanceof AppError) {
     const params = Object.fromEntries(Object.entries(err.details ?? {}).filter(([, v]) => typeof v === "string" || typeof v === "number")) as Record<string, string | number>;
     return { code: err.code, message: tryTranslate(locale, `errors.${err.code}`, params) ?? err.message };
   }
-  console.error("[calendar]", err);
+  log.error("calendar.failed", { err });
   return { code: "generic", message: tryTranslate(locale, "errors.generic")! };
 }
 
@@ -30,10 +32,10 @@ function parseSlot(slot: string) {
 }
 
 /** One week of the calendar (lessonId = null for booking a new lesson). */
-export async function loadCalendar(lessonId: string | null, startIso?: string): Promise<{ ok: true; data: CalData } | { ok: false; message: string }> {
+export async function loadCalendar(lessonId: string | null, startIso?: string, kindId: string | null = null): Promise<{ ok: true; data: CalData } | { ok: false; message: string }> {
   const actor = await requireSchoolActor("lessons:request_reschedule");
   try {
-    return { ok: true, data: await loadCalendarData(actor, lessonId, startIso) };
+    return { ok: true, data: await loadCalendarData(actor, lessonId, startIso, kindId) };
   } catch (err) {
     const { locale } = await schoolI18n(actor.schoolId);
     return { ok: false, message: errorMessage(locale, err).message };
@@ -52,23 +54,24 @@ export async function moveLesson(lessonId: string, slot: string, reason: string)
     after(() => deliverNotifications(10).catch(() => undefined));
     revalidatePath("/student", "layout");
     const pending = r.status === "pending_approval";
-    return { ok: true, pending, message: pending ? t("student.rescheduleRequestedOk") : t("student.rescheduledOk") };
+    const message = pending ? t("student.rescheduleRequestedOk") : t("student.rescheduledOk");
+    return { ok: true, pending, message, next: flashUrl("/student", "ok", message) };
   } catch (err) {
     return { ok: false, ...errorMessage(locale, err) };
   }
 }
 
-export async function bookSlot(slot: string): Promise<Result> {
+export async function bookSlot(slot: string, kindId: string | null = null): Promise<Result> {
   const actor = await requireSchoolActor("lessons:request_reschedule");
   const { t, locale } = await schoolI18n(actor.schoolId);
   const s = parseSlot(slot);
   if (!s) return { ok: false, code: "pickTime", message: t("errors.pickTime") };
   try {
     // bookLesson re-checks availability, lead time and the school's self-booking setting in the transaction.
-    await withTenant(actor.schoolId, (tx) => bookLesson(tx, userPrincipal(actor), { studentId: actor.studentId!, slot: s, bookedVia: "student_portal" }));
+    await withTenant(actor.schoolId, (tx) => bookLesson(tx, userPrincipal(actor), { studentId: actor.studentId!, slot: s, bookedVia: "student_portal", lessonKindId: kindId }));
     after(() => deliverNotifications(10).catch(() => undefined));
     revalidatePath("/student", "layout");
-    return { ok: true, pending: false, message: t("student.bookedOk") };
+    return { ok: true, pending: false, message: t("student.bookedOk"), next: flashUrl("/student", "ok", t("student.bookedOk")) };
   } catch (err) {
     return { ok: false, ...errorMessage(locale, err) };
   }

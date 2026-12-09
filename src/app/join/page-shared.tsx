@@ -1,10 +1,11 @@
 import Link from "next/link";
+import { flashUrl } from "@/lib/flash";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { withTenant } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { ZodError } from "zod";
-import { allow } from "@/lib/rate-limit";
+import { allow, clientIp } from "@/lib/rate-limit";
 import { Flash, sp, type SearchParams } from "@/components/ui";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { Logo } from "@/components/brand";
@@ -30,16 +31,16 @@ export async function JoinPage({ slug, searchParams }: { slug?: string; searchPa
     "use server";
     const { t } = await getI18n();
     const back = slug ? `/join/${slug}` : "/join";
-    const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-    if (!allow(`join:ip:${ip}`, 6, 60_000)) {
-      redirect(`${back}?error=${encodeURIComponent(t("auth.tooManyAttempts"))}`);
+    const ip = clientIp(await headers());
+    if (!(await allow(`join:ip:${ip}`, 6, 60_000))) {
+      redirect(flashUrl(back, "error", t("auth.tooManyAttempts")));
     }
     const result = await findSchoolForSignup(slug);
-    if (!result.ok) redirect(`${back}?error=${encodeURIComponent(t("join.notAccepting"))}`);
+    if (!result.ok) redirect(flashUrl(back, "error", t("join.notAccepting")));
     const school = result.school;
     const password = str(fd, "password");
     if (password !== str(fd, "confirmPassword")) {
-      redirect(`${back}?error=${encodeURIComponent(t("auth.passwordsDontMatch"))}`);
+      redirect(flashUrl(back, "error", t("auth.passwordsDontMatch")));
     }
     try {
       const { activationToken } = await withTenant(school.id, (tx) =>
@@ -73,9 +74,9 @@ export async function JoinPage({ slug, searchParams }: { slug?: string; searchPa
           : err instanceof ZodError
             ? tryTranslate(locale, "errors.validation_error")!
             : t("errors.generic");
-      redirect(`${back}?error=${encodeURIComponent(message)}`);
+      redirect(flashUrl(back, "error", message));
     }
-    redirect("/student/book?ok=" + encodeURIComponent(t("join.welcome")));
+    redirect(flashUrl("/student/book", "ok", t("join.welcome")));
   }
 
   return (
