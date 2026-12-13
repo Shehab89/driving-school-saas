@@ -53,7 +53,7 @@ export function RoadJourney({
             </span>
           );
         })}
-        <span className="journey-flag" style={{ insetInlineStart: "96%" }} data-tip={labels.exam} tabIndex={0} aria-hidden>
+        <span className="journey-flag" style={{ insetInlineStart: "96%" }} data-tip={labels.exam} tabIndex={0} role="img" aria-label={labels.exam}>
           <svg viewBox="0 0 16 16" width="16" height="16"><path d="M3 1v14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /><path d="M4 2h10v7H4z" className="flag" /><path d="M4 2h2.5v2.3H4zM9 2h2.5v2.3H9zM6.5 4.3H9v2.4H6.5zM11.5 4.3H14v2.4h-2.5zM4 6.7h2.5V9H4zM9 6.7h2.5V9H9z" className="flag-check" /></svg>
         </span>
         <span className="journey-car" style={{ insetInlineStart: `calc(4% + ${at} * 92%)` }} data-tip={labels.you} tabIndex={0}>

@@ -64,6 +64,8 @@ export async function destroySession() {
   }
 }
 
+const LIVE_SCHOOL = ["trial", "active"];
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface ActorRow {
@@ -75,12 +77,14 @@ interface ActorRow {
   token_version: number;
   instructor_id: string | null;
   student_id: string | null;
+  school_status: string | null;
 }
 
 const ACTOR_SQL = `
   SELECT u.id, u.role, u.school_id, u.email, u.status, u.token_version,
-         i.id AS instructor_id, s.id AS student_id
+         i.id AS instructor_id, s.id AS student_id, sc.status AS school_status
     FROM users u
+    LEFT JOIN schools sc ON sc.id = u.school_id
     LEFT JOIN instructors i ON i.user_id = u.id AND i.status = 'active'
     LEFT JOIN students s ON s.user_id = u.id
    WHERE u.id = $1
@@ -107,6 +111,9 @@ const actorForToken = cache(async (token: string): Promise<Actor | null> => {
     ? await withTenant(claims.sid, (tx) => one<ActorRow>(tx, ACTOR_SQL, [claims.sub, claims.jti]))
     : await withPlatform((tx) => one<ActorRow>(tx, ACTOR_SQL + " AND u.school_id IS NULL", [claims.sub, claims.jti]));
   if (!row || row.status !== "active" || row.token_version !== claims.tv || row.role !== claims.role) return null;
+  // A suspended or closed school loses access at once, also for people who are already signed in
+  // (sign-in itself already refuses them; see services/auth.ts login).
+  if (row.school_id !== null && !LIVE_SCHOOL.includes(row.school_status ?? "")) return null;
   return {
     userId: row.id,
     role: row.role,
