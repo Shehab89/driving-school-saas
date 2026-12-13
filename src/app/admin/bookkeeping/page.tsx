@@ -79,7 +79,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
         <div className="chips" style={{ display: "flex", gap: 6, flexWrap: "wrap", width: "100%" }}>
           {presets.map(([label, a, b]) => {
             const on = a.toISODate() === range.from && b.toISODate() === range.to;
-            return <Link key={label} className="chip" aria-pressed={on} href={`/admin/bookkeeping?from=${a.toISODate()}&to=${b.toISODate()}`}>{label}</Link>;
+            return <Link key={label} className="chip" aria-current={on ? "true" : undefined} href={`/admin/bookkeeping?from=${a.toISODate()}&to=${b.toISODate()}`}>{label}</Link>;
           })}
         </div>
       </form>

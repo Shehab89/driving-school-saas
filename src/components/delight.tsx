@@ -56,7 +56,7 @@ const BADGE_ICON: Record<MilestoneKey, string> = {
 /** Horizontal strip of earned / locked milestones. */
 export function Milestones({ items, label, labelFor }: { items: Milestone[]; label: string; labelFor: (m: Milestone) => { title: string; hint: string } }) {
   return (
-    <ul className="badges" aria-label={label}>
+    <ul className="badges" aria-label={label} tabIndex={0}>
       {items.map((m) => {
         const { title, hint } = labelFor(m);
         return (

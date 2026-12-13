@@ -9,6 +9,7 @@
  * Changes (book/reschedule/cancel) are two-step: propose -> the student
  * confirms in a later message -> confirm_pending_action.
  */
+import { studentBookableKinds } from "../services/lesson-kinds";
 import { DateTime } from "luxon";
 import { z } from "zod";
 import type Anthropic from "@anthropic-ai/sdk";
@@ -518,7 +519,8 @@ export async function executeTool(name: string, rawInput: unknown, ctx: ToolCont
       return withTenant(ctx.schoolId, async (tx) => {
         const sc = await loadSchoolContext(tx, ctx.schoolId);
         if (i.purpose === "book" && !sc.settings.ai_agent_can_book) return { ok: false, error: "Booking via WhatsApp is disabled; offer a human." };
-        let duration = sc.settings.default_lesson_minutes;
+        // A new lesson gets the length of the lesson type the assistant books (the school's first one students may book).
+        let duration = (await studentBookableKinds(tx))[0]?.minutes ?? sc.settings.default_lesson_minutes;
         if (i.purpose === "reschedule") {
           if (!i.lesson_id) return { ok: false, error: "lesson_id is required for a reschedule." };
           const l = await one<{ student_id: string; start_time: Date; end_time: Date; status: string }>(tx, `SELECT student_id, start_time, end_time, status FROM lessons WHERE id = $1`, [i.lesson_id]);
