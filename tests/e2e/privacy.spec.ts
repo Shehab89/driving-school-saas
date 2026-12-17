@@ -19,7 +19,7 @@ test("sign-in and sign-up pages link to the privacy statement, with the school n
   await context.addCookies([{ name: "lang", value: "en", url: "http://localhost:3300" }]);
   await page.goto("/login/student");
   await expect(page.getByRole("link", { name: "Privacy statement" })).toHaveAttribute("href", "/privacy");
-  const [{ on }] = await sql<{ on: boolean }>(`SELECT ss.student_self_booking AS on FROM school_settings ss JOIN schools s ON s.id = ss.school_id WHERE s.slug = 'abc-driving'`);
+  const on = (await sql<{ on: boolean }>(`SELECT ss.student_self_booking AS on FROM school_settings ss JOIN schools s ON s.id = ss.school_id WHERE s.slug = 'abc-driving'`))[0]!.on;
   await sql(`UPDATE school_settings SET student_self_booking = true WHERE school_id = (SELECT id FROM schools WHERE slug = 'abc-driving')`);
   try {
     await page.goto("/join/abc-driving");
@@ -55,10 +55,12 @@ test("the owner downloads every record of the school as a ZIP; staff and student
 
 test("platform admin: a closed school's data is downloaded and then deleted for good", async ({ page }) => {
   const slug = `leaving-${Date.now().toString(36)}`;
-  const [{ id }] = await sql<{ id: string }>(
+  const id = (
+    await sql<{ id: string }>(
     `INSERT INTO schools (slug, name, timezone, currency, status, closed_at) VALUES ($1, 'Leaving School', 'Europe/Amsterdam', 'EUR', 'closed', now()) RETURNING id`,
-    [slug],
-  );
+      [slug],
+    )
+  )[0]!.id;
   await sql(`INSERT INTO school_settings (school_id) VALUES ($1)`, [id]);
   await login(page, "admin@platform.test");
   await page.goto(`/platform/schools/${id}`);
