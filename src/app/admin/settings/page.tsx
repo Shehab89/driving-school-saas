@@ -292,6 +292,14 @@ export default async function SettingsPage({ searchParams }: { searchParams: Sea
             <input id="retention_months" name="retention_months" type="number" min={12} max={120} defaultValue={s.retention_months ?? ""} style={{ maxWidth: 160 }} />
           </div>
           <p className="small muted">{pt("The GDPR says personal data may not be kept longer than needed. Archived students are anonymised after this period (unless they still have open payments). Invoices stay, with the name on the invoice, for the 7 years Dutch tax law requires.")}</p>
+          <p className="small"><a href="/privacy" target="_blank" rel="noopener">{pt("Privacy statement")}</a> · <a href="/privacy#cookies" target="_blank" rel="noopener">{pt("Cookies")}</a></p>
+          {owner && (
+            <div style={{ marginTop: 14 }}>
+              <h3>{pt("All your school's data")}</h3>
+              <p className="small muted">{pt("Download everything DriveDesk keeps for your school in one ZIP file: students, lessons, invoices (as PDF), payments and the rest, as files that open in Excel. Use it for your own records, or before you stop using DriveDesk. When your contract ends, we delete all your school's data within 30 days.")}</p>
+              <a className="btn" href="/api/school/export">{pt("Download all data (ZIP)")}</a>
+            </div>
+          )}
         </section>
         <div className="save-bar">
           <button className="primary">{pt("Save settings")}</button>

@@ -56,6 +56,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Sear
       )}
       {feed !== undefined && <CalendarSyncCard url={feed} back="/account" t={translator(locale)} />}
       <PasswordForm t={translator(locale)} back="/account" />
+      <p className="small muted"><a href="/privacy">{pt("Privacy statement")}</a></p>
       </div>
     </Shell>
   );

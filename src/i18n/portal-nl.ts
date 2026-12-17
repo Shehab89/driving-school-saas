@@ -1,5 +1,10 @@
 /** School-portal texts in Dutch, keyed by the English text (see portal.ts). */
 const nl: Record<string, string> = {
+  "Privacy statement": "Privacyverklaring",
+  "Cookies": "Cookies",
+  "All your school's data": "Alle gegevens van je rijschool",
+  "Download everything DriveDesk keeps for your school in one ZIP file: students, lessons, invoices (as PDF), payments and the rest, as files that open in Excel. Use it for your own records, or before you stop using DriveDesk. When your contract ends, we delete all your school's data within 30 days.": "Download alles wat DriveDesk voor je rijschool bewaart in één ZIP-bestand: leerlingen, lessen, facturen (als PDF), betalingen en de rest, als bestanden die je in Excel opent. Voor je eigen administratie, of voordat je stopt met DriveDesk. Als je contract eindigt, wissen we binnen 30 dagen alle gegevens van je rijschool.",
+  "Download all data (ZIP)": "Alle gegevens downloaden (ZIP)",
   "(done)": "(klaar)",
   "(to do)": "(nog te doen)",
   "+/- lessons": "+/- lessen",

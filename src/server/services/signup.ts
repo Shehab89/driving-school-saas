@@ -31,7 +31,7 @@ export const joinSchema = z.object({
 export type JoinInput = z.input<typeof joinSchema>;
 
 /** Public: which school a /join/<slug> (or bare /join, when only one exists) link is for, and whether it accepts sign-ups. */
-export type SignupSchool = { id: string; name: string; timezone: string; currency: string; minutes: number; priceCents: number };
+export type SignupSchool = { id: string; slug: string; name: string; timezone: string; currency: string; minutes: number; priceCents: number };
 
 export async function findSchoolForSignup(
   slug?: string,
@@ -64,6 +64,7 @@ export async function findSchoolForSignup(
       ok: true,
       school: {
         id: school.id,
+        slug: slug!,
         name: school.name,
         timezone: ctx.timezone,
         currency: ctx.currency,

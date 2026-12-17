@@ -1,5 +1,10 @@
 /** School-portal texts in Arabic, keyed by the English text (see portal.ts). */
 const ar: Record<string, string> = {
+  "Privacy statement": "بيان الخصوصية",
+  "Cookies": "ملفات تعريف الارتباط",
+  "All your school's data": "كل بيانات مدرستك",
+  "Download everything DriveDesk keeps for your school in one ZIP file: students, lessons, invoices (as PDF), payments and the rest, as files that open in Excel. Use it for your own records, or before you stop using DriveDesk. When your contract ends, we delete all your school's data within 30 days.": "نزّل كل ما يحفظه DriveDesk لمدرستك في ملف ZIP واحد: الطلاب والدروس والفواتير (بصيغة PDF) والمدفوعات وغيرها، كملفات تُفتح في Excel. احتفظ بها لسجلاتك، أو قبل أن تتوقف عن استخدام DriveDesk. عند انتهاء عقدك نحذف كل بيانات مدرستك خلال 30 يوماً.",
+  "Download all data (ZIP)": "تنزيل كل البيانات (ZIP)",
   "(done)": "(تم)",
   "(to do)": "(لم يتم بعد)",
   "+/- lessons": "+/- دروس",

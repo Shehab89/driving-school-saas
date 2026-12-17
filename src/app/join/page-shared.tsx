@@ -209,6 +209,9 @@ export async function JoinPage({ slug, searchParams }: { slug?: string; searchPa
               <textarea id="notes" name="notes" maxLength={1000} rows={3} />
             </div>
 
+            <p className="small muted" style={{ margin: 0 }}>
+              {t("legal.joinNotice", { school: result.school.name })} <a href={`/privacy?school=${encodeURIComponent(result.school.slug)}`} target="_blank" rel="noopener">{t("legal.privacy")}</a>
+            </p>
             <button className="primary block" type="submit">{t("join.submit")}</button>
           </form>
           <p className="muted small" style={{ textAlign: "center" }}>

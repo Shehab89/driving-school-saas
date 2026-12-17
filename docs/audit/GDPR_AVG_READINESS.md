@@ -20,16 +20,16 @@ Status key: **Verified** (implemented and tested) · **Partial** · **Missing** 
 | 4 | Retention | Verified (code) | nightly job: archived students erased after the school's period (default 24 months), message log 13 months, WhatsApp 24 months, used links 30 days (`privacy.ts`). Active-but-inactive students are never archived automatically |
 | 5 | Export (Art. 15/20) | Verified | student self-service JSON download and staff download, logged, 10/hour; tested `privacy.test.ts`, MT-2 shows another student cannot download it |
 | 6 | Erasure (Art. 17) | Verified | owner-only anonymisation; invoices keep the billed name (7-year tax duty); refused while lessons/money are open |
-| 7 | **Account / school deletion at end of contract** | **Missing** (F-10) | closing a school stops access but keeps all data. Art. 28(3)(g) needs deletion or return. Need: export of the whole school + documented deletion procedure (R-08) |
-| 8 | Privacy notice | **Missing** (F-09) | no privacy notice or terms link in the app, nor on the student sign-up page. The school (controller) must inform students (Art. 13); you need a privacy statement for your own processing (owners' accounts, billing) |
+| 7 | Account / school deletion at end of contract | Verified (2026-12-17) | owner downloads all data as ZIP (CSV per table + invoice PDFs); platform admin can export a closed school and delete it permanently after typing its ID; deletion record without personal data in `school_deletions`. Procedure: `docs/legal/SCHOOL_OFFBOARDING.md`. Tests: `school-offboarding.test.ts`, `privacy.spec.ts` |
+| 8 | Privacy notice | Done, draft text (2026-12-17) | public `/privacy` in EN/NL/AR incl. cookies; linked from sign-in, sign-up (names the school as controller via `?school=`), student profile, account and settings. Operator details from `OPERATOR_*` / `PRIVACY_EMAIL` env vars. *Legal*: lawyer review of the text |
 | 9 | Cookie consent | Verified (not needed) | only strictly necessary cookies: session (`dsa_session`) and language. No analytics, no tracking, no third-party scripts or fonts (CSP blocks them). Under the Dutch Telecommunicatiewet functional cookies need no consent; mention them in the privacy notice |
 | 10 | Analytics | Verified | none |
 | 11 | Third-party integrations | External | see §1 |
 | 12 | Processors' DPAs | External/Legal | sign Railway, Resend, Stripe DPAs when accounts are opened |
-| 13 | DPA with schools | **Missing (Legal)** | see §1 |
+| 13 | DPA with schools | Draft (Legal) | Dutch template `docs/legal/VERWERKERSOVEREENKOMST.md` (also as .docx in project files); lawyer review before signing |
 | 14 | Access logging | Verified | per-school audit log (append-only), data exports logged, support views logged and visible to the school |
 | 15 | Encryption | Partial/External | HTTPS (host), WhatsApp tokens encrypted (AES-256-GCM), passwords scrypt. Encryption at rest of the database and backups depends on the host (check Railway volume encryption — *Cannot verify* from code) |
-| 16 | Breach response | Partial | `docs/OPERATIONS.md` has an incident section; no written 72-hour AP notification procedure and no breach register template (R-12) |
+| 16 | Breach response | Draft | `docs/legal/DATA_BREACH_PROCEDURE.md`: 24 h notice to the school, 72 h AP route, NL e-mail template, register. Name a backup person |
 | 17 | AI data processing | Not active | WhatsApp/AI off. When switched on: Anthropic (US) receives chat text and lesson data of that student → DPA + transfer basis + mention in privacy notice |
 | 18 | External AI providers | Not active | as above |
 | 19 | International transfers | External | Resend and Stripe are US companies (EU-US Data Privacy Framework / SCCs — check at sign-up). Choose EU regions where offered |
