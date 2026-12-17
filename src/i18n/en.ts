@@ -4,6 +4,10 @@
  */
 const en = {
   meta: { languageName: "English" },
+  legal: {
+    privacy: "Privacy statement",
+    joinNotice: "{school} uses your details to plan your lessons and send invoices. How your data is handled:",
+  },
   common: {
     calendarSync: {
       title: "Lessons in your own calendar",

@@ -98,6 +98,7 @@ export function LoginForm({ app, t, locale, params }: { app: LoginApp; t: Transl
         {app !== "instructor" && <Link href="/login/instructor"><Mark variant="instructor" size={30} />{t("apps.instructor")}</Link>}
         {app !== "portal" && <Link href="/login"><Mark variant="company" size={30} />DriveDesk</Link>}
       </div>
+      <p className="small muted" style={{ textAlign: "center", marginTop: 20 }}><Link href="/privacy">{t("legal.privacy")}</Link></p>
     </main>
   );
 }

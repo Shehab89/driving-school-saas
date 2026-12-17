@@ -38,7 +38,8 @@ export type Permission =
   | "pricing:write"            // set lesson prices (owner only)
   | "team:manage"              // invite admins, change roles, disable accounts (owner only)
   | "payments:refund"          // send money back (owner only)
-  | "students:erase";          // GDPR erasure of a student's personal data (owner only)
+  | "students:erase"           // GDPR erasure of a student's personal data (owner only)
+  | "school:export_all";       // download every record of the school, e.g. at the end of the contract (owner only)
 
 const SCHOOL_STAFF: Permission[] = [
   "school:view_reports",
@@ -62,7 +63,7 @@ const SCHOOL_STAFF: Permission[] = [
 
 const MATRIX: Record<Role, ReadonlySet<Permission>> = {
   saas_admin: new Set(["platform:manage_schools", "platform:manage_subscriptions", "platform:view_stats"]),
-  school_owner: new Set([...SCHOOL_STAFF, "school:manage_settings", "school:manage_integrations", "pricing:write", "team:manage", "payments:refund", "students:erase"]),
+  school_owner: new Set([...SCHOOL_STAFF, "school:manage_settings", "school:manage_integrations", "pricing:write", "team:manage", "payments:refund", "students:erase", "school:export_all"]),
   school_admin: new Set(SCHOOL_STAFF),
   instructor: new Set([
     "students:read_assigned",

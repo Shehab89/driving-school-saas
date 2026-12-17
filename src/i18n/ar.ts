@@ -2,6 +2,10 @@ import type { Dictionary } from "./en";
 
 const ar: Dictionary = {
   meta: { languageName: "العربية" },
+  legal: {
+    privacy: "بيان الخصوصية",
+    joinNotice: "تستخدم {school} بياناتك لتخطيط دروسك وإرسال الفواتير. كيف نتعامل مع بياناتك:",
+  },
   common: {
     calendarSync: {
       title: "الدروس في تقويمك الخاص",

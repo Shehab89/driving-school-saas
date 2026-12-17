@@ -2,6 +2,10 @@ import type { Dictionary } from "./en";
 
 const nl: Dictionary = {
   meta: { languageName: "Nederlands" },
+  legal: {
+    privacy: "Privacyverklaring",
+    joinNotice: "{school} gebruikt je gegevens om je lessen te plannen en facturen te sturen. Hoe we met je gegevens omgaan:",
+  },
   common: {
     calendarSync: {
       title: "Lessen in je eigen agenda",

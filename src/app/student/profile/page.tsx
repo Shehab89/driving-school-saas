@@ -185,6 +185,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Sear
           <a className="btn" href={`/api/students/${actor.studentId}/export`}>{t("student.downloadData")}</a>
         </p>
         <p className="small muted">{t("student.erasureInfo", { school: school.name })}</p>
+        <p className="small"><a href="/privacy">{t("legal.privacy")}</a></p>
       </section>
       <form action="/logout" method="post">
         <button type="submit" className="block">{t("common.logout")}</button>

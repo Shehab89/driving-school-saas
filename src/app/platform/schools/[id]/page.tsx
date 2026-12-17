@@ -6,7 +6,8 @@ import { NotFoundError } from "@/lib/errors";
 import { requireActor, requirePage } from "@/server/auth/session";
 import { platformSchoolDetail, sendOwnerAccessLink } from "@/server/services/support";
 import { deliverNotifications } from "@/server/jobs";
-import { runAction } from "@/server/web";
+import { runAction, str } from "@/server/web";
+import { deleteSchoolData } from "@/server/services/school-data";
 import { after } from "next/server";
 
 async function ownerLink(schoolId: string) {
@@ -17,6 +18,14 @@ async function ownerLink(schoolId: string) {
     kind = await sendOwnerAccessLink(schoolId, actor.userId);
     after(() => deliverNotifications(10).catch(() => undefined));
   }, { back: `/platform/schools/${schoolId}`, okMessage: () => (kind === "invite" ? "A new invitation was sent to the owner" : "A password reset link was sent to the owner") });
+}
+
+async function deleteSchool(schoolId: string, fd: FormData) {
+  "use server";
+  await runAction(async () => {
+    const actor = await requireActor("platform:manage_schools");
+    await deleteSchoolData(schoolId, actor.userId, { confirmSlug: str(fd, "confirmSlug"), reason: str(fd, "reason") });
+  }, { back: `/platform/schools/${schoolId}`, success: "/platform", okMessage: "All data of the school was deleted. A record of the deletion is kept." });
 }
 
 export default async function PlatformSchoolPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SearchParams }) {
@@ -63,6 +72,23 @@ export default async function PlatformSchoolPage({ params, searchParams }: { par
           <button type="submit">Send the owner a sign-in recovery link</button>
         </form>
         <p className="small muted">The link goes only to the owner&apos;s own e-mail address. This action is recorded in the school&apos;s audit log.</p>
+      </div>
+      <div className="card" id="end-of-contract">
+        <h2>End of contract: hand over and delete the data</h2>
+        {d.school.status !== "closed" ? (
+          <p className="muted">While the school is open, the owner downloads all data under Settings → Privacy. To end the contract, set the school to <strong>closed</strong> on the platform page first; then you can download its data here and delete it. See docs/legal/SCHOOL_OFFBOARDING.md.</p>
+        ) : (
+          <>
+            <p>Closed since <strong>{fmt(d.school.closed_at)}</strong>. Under the processing agreement all data must be deleted within 30 days of the end of the contract, after the school has had its copy.</p>
+            <p><a className="btn" href={`/api/platform/schools/${d.school.id}/export`}>Download all data (ZIP)</a> <span className="small muted">Send it to the owner by a safe route (not as a plain e-mail attachment). The download is recorded in the school&apos;s audit log.</span></p>
+            <form action={deleteSchool.bind(null, d.school.id)} className="fields">
+              <div className="field"><label htmlFor="confirmSlug">Type the School ID <code>{d.school.slug}</code> to confirm</label><input id="confirmSlug" name="confirmSlug" autoComplete="off" required dir="ltr" /></div>
+              <div className="field"><label htmlFor="reason">Reason (no personal data)</label><input id="reason" name="reason" required placeholder="Contract ended 31-01-2027, export sent 02-02-2027" /></div>
+              <div><button type="submit" className="danger">Delete all data of this school permanently</button></div>
+            </form>
+            <p className="small muted">This cannot be undone. Students, staff, lessons, invoices, payments, messages and the audit log of this school are removed. Copies in database backups disappear when those backups expire.</p>
+          </>
+        )}
       </div>
       <div className="card">
         <h2>Support access</h2>
