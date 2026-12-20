@@ -67,7 +67,7 @@ export const env = {
   get whatsappGraphVersion() {
     return process.env.WHATSAPP_GRAPH_VERSION ?? "v21.0";
   },
-  /** Who runs DriveDesk, shown on the privacy statement (/privacy). Set these before the first school goes live. */
+  /** Who runs Rijvo, shown on the privacy statement (/privacy). Set these before the first school goes live. */
   get operator() {
     return {
       name: process.env.OPERATOR_NAME?.trim() || null,

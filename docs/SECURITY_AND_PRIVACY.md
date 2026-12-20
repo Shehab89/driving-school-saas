@@ -1,6 +1,6 @@
 # Security and privacy (GDPR / AVG)
 
-This describes how DriveDesk protects data and how it supports the GDPR. It is
+This describes how Rijvo protects data and how it supports the GDPR. It is
 a technical basis for the schools' and the platform's own privacy
 documentation. **It is not legal advice:** the items marked ⚖️ need review by a
 privacy lawyer or DPO before production use.

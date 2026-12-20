@@ -51,7 +51,7 @@ No e-mail provider is set up, so **real delivery tests are DEFERRED UNTIL EMAIL 
 | Secrets in stored e-mails | Verified | reset/activation URLs scrubbed after sending |
 
 ### Future e-mail configuration checklist
-1. Buy the domain (e.g. `drivedesk.nl`) — not done.
+1. Buy the domain (`rijvo.nl`, free on 20 Dec 2026) — not done.
 2. Resend account, region EU if offered; add the domain; publish the **SPF** (`include` record Resend shows), **DKIM** (CNAME/TXT records Resend shows) and a **DMARC** record, start with `v=DMARC1; p=none; rua=mailto:dmarc@<domain>`, move to `quarantine` after 2–4 weeks of clean reports.
 3. Send from a subdomain such as `mail.<domain>` (keeps the main domain's reputation separate).
 4. Set `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM="DriveDesk <no-reply@mail.<domain>>"`.

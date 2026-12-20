@@ -21,6 +21,7 @@ export type CalLabels = {
   pickDay: string; pickTime: string; noneThisDay: string; prevMonth: string; nextMonth: string; freeDay: string; today: string; tomorrow: string; chooseDate: string; year: string;
   taken409: string; reason: string; optional: string; close: string; price: string | null;
   meetAt: string; endsAt: string; movedHint: string;
+  chosen: string; nFree: string; full: string;
 };
 
 export function SlotCalendar({ initial, labels, popoverId }: { initial: CalData; labels: CalLabels; popoverId?: string }) {
@@ -123,12 +124,31 @@ export function SlotCalendar({ initial, labels, popoverId }: { initial: CalData;
 
       {data.allowed && (
         <>
-          <span className="eyebrow">{labels.pickDay}</span>
-          <button type="button" className="scal-date" popoverTarget={monthId} aria-haspopup="dialog">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4" /></svg>
-            <span className="grow">{dayInfo?.long ?? day}</span>
-            <span aria-hidden="true">▾</span>
-          </button>
+          <div className="scal-dayhead">
+            <span className="eyebrow">{labels.pickDay}</span>
+            <button type="button" className="scal-more" popoverTarget={monthId} aria-haspopup="dialog">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4" /></svg>
+              {labels.chooseDate}
+            </button>
+          </div>
+          {/* The loaded week as one row of days, each with its number of free times: no extra tap to see where there is room. */}
+          <div className="scal-strip" role="radiogroup" aria-label={labels.pickDay} data-testid="day-strip">
+            {data.days.map((d) => (
+              <button
+                key={d.iso}
+                type="button"
+                role="radio"
+                aria-checked={d.iso === day}
+                className={`scal-day${d.iso === day ? " on" : ""}${d.free === 0 ? " none" : ""}`}
+                onClick={() => chooseDay(d.iso)}
+                aria-label={`${d.long} · ${d.free > 0 ? labels.nFree.replace("{n}", String(d.free)) : labels.full}`}
+              >
+                <span className="dow">{d.today ? labels.today : d.dow}</span>
+                <strong className="num">{d.date}</strong>
+                <span className="cnt">{d.free > 0 ? labels.nFree.replace("{n}", String(d.free)) : labels.full}</span>
+              </button>
+            ))}
+          </div>
           <div id={monthId} popover="auto" className="sheet-pop scal-month-pop dp-pop">
             <div className="grab" aria-hidden />
             <MonthGrid
@@ -145,7 +165,7 @@ export function SlotCalendar({ initial, labels, popoverId }: { initial: CalData;
             />
           </div>
 
-          <span className="eyebrow">{labels.pickTime}</span>
+          <span className="eyebrow">{labels.pickTime} · <span className="scal-dayname">{dayInfo?.long ?? day}</span></span>
           <div className={`scal-times${loading ? " is-loading" : ""}`} role="radiogroup" aria-label={dayInfo?.long ?? day}>
             {times.length === 0 && <p className="muted small" style={{ margin: 0 }}>{labels.noneThisDay}</p>}
             {times.map((cell) => (
@@ -156,10 +176,11 @@ export function SlotCalendar({ initial, labels, popoverId }: { initial: CalData;
               </label>
             ))}
           </div>
+          {times.some((c) => c.moved) && <p className="muted small scal-moved-note"><span aria-hidden="true">⇄</span> {labels.movedHint}</p>}
 
           <div className="scal-foot">
             <p>
-              <span className="muted small">{labels.newTime}: </span>
+              <span className="muted small">{data.lessonId ? labels.newTime : labels.chosen}: </span>
               <strong className="num">{sel ? sel.label : "—"}</strong>
             </p>
             {sel?.meet && (

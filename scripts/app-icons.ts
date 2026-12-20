@@ -9,7 +9,7 @@
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
-import { BRAND, D_PATH } from "../src/lib/brand";
+import { BRAND, R_PATH } from "../src/lib/brand";
 
 const apps = {
   student: { tile: BRAND.amber, road: BRAND.asphalt, lane: BRAND.paper },
@@ -21,7 +21,7 @@ const apps = {
 const densities = { mdpi: 108, hdpi: 162, xhdpi: 216, xxhdpi: 324, xxxhdpi: 432 } as const;
 
 function foreground(road: string, lane: string, tile?: string) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-128 -128 768 768">${tile ? `<rect x="-128" y="-128" width="768" height="768" fill="${tile}"/>` : ""}<path d="${D_PATH}" fill="none" stroke="${road}" stroke-width="72" stroke-linejoin="round"/><path d="${D_PATH}" fill="none" stroke="${lane}" stroke-width="12" stroke-linejoin="round" stroke-dasharray="30 26" stroke-dashoffset="8"/></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-128 -128 768 768">${tile ? `<rect x="-128" y="-128" width="768" height="768" fill="${tile}"/>` : ""}<path d="${R_PATH}" fill="none" stroke="${road}" stroke-width="72" stroke-linejoin="round" stroke-linecap="round"/><path d="${R_PATH}" fill="none" stroke="${lane}" stroke-width="12" stroke-linejoin="round" stroke-dasharray="30 26" stroke-dashoffset="8"/></svg>`;
 }
 
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});

@@ -222,7 +222,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Sear
         </div>
         <p className="small muted"><a href="/admin/bookkeeping">{pt("All invoices, VAT totals and downloads for your accountant are under Bookkeeping.")}</a></p>
         <p className="small muted">
-          {pt("Invoices show the VAT rate, net amount and VAT separately; the rate is fixed on each invoice when it is issued. Whether VAT applies to your lessons, and at which rate, is something to confirm with your accountant. DriveDesk does not give tax advice.")}
+          {pt("Invoices show the VAT rate, net amount and VAT separately; the rate is fixed on each invoice when it is issued. Whether VAT applies to your lessons, and at which rate, is something to confirm with your accountant. Rijvo does not give tax advice.")}
         </p>
         <button className="primary" type="submit">{pt("Save")}</button>
       </form>
@@ -250,7 +250,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Sear
       {canConnect && (
         <section className="card" id="stripe">
           <h2>{pt("Online payments (Stripe)")}</h2>
-          <p className="small muted">{pt("Connect your own Stripe account so online payments go straight to your bank account. Stripe charges its fees to you directly; DriveDesk takes nothing from your payments.")}</p>
+          <p className="small muted">{pt("Connect your own Stripe account so online payments go straight to your bank account. Stripe charges its fees to you directly; Rijvo takes nothing from your payments.")}</p>
           {!stripe ? (
             <form action={connectStripe}><button className="primary" type="submit">{pt("Connect Stripe")}</button></form>
           ) : (

@@ -217,7 +217,7 @@ function serialize(pages: Page[], title: string): Buffer {
   }
   objects[catalog - 1] = `<< /Type /Catalog /Pages ${pagesObj} 0 R >>`;
   objects[pagesObj - 1] = `<< /Type /Pages /Kids [${kids.map((k) => `${k} 0 R`).join(" ")}] /Count ${kids.length} >>`;
-  const info = add(`<< /Title ${pdfString(title)} /Producer (DriveDesk) >>`);
+  const info = add(`<< /Title ${pdfString(title)} /Producer (Rijvo) >>`);
 
   let out = "%PDF-1.4\n%\xe2\xe3\xcf\xd3\n";
   const offsets: number[] = [];

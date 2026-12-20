@@ -228,3 +228,18 @@ test("the bookkeeping page lists invoices, VAT per rate, and gives the accountan
   expect(zipRes.headers()["content-type"]).toBe("application/zip");
   expect((await zipRes.body()).subarray(0, 2).toString("latin1")).toBe("PK");
 });
+
+test("the student list filters on new sign-ups and money owed", async ({ page }) => {
+  await login(page, "owner@abc.test");
+  await page.goto("/admin/students");
+  const filters = page.getByTestId("student-filters");
+  await filters.getByRole("link", { name: /New sign-ups/ }).click();
+  await expect(page).toHaveURL(/show=new/);
+  const rows = page.locator("table tbody tr");
+  const n = await rows.count();
+  expect(n).toBeGreaterThan(0);
+  for (let i = 0; i < n; i++) await expect(rows.nth(i)).toContainText("New");
+  await filters.getByRole("link", { name: /Owes money/ }).click();
+  await expect(page).toHaveURL(/show=owes/);
+  await expect(page.locator("table tbody tr td[data-label='To pay']").first()).not.toHaveText("—");
+});

@@ -43,8 +43,8 @@ targetTemplates:
         # Lets a test build open a development server on the local network over http.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
-        NSPhotoLibraryUsageDescription: DriveDesk uses your photos only when you choose one to upload.
-        NSCameraUsageDescription: DriveDesk uses the camera only when you take a photo to upload.
+        NSPhotoLibraryUsageDescription: Rijvo uses your photos only when you choose one to upload.
+        NSCameraUsageDescription: Rijvo uses the camera only when you take a photo to upload.
     settings:
       base:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -52,7 +52,7 @@ targets:
   DriveDeskStudent:
     templates: [DriveDeskApp]
     templateAttributes:
-      display_name: DriveDesk Student
+      display_name: Rijvo Student
       start_path: /student
     sources: [DriveDesk/Assets-student.xcassets]
     settings:
@@ -62,7 +62,7 @@ targets:
   DriveDeskInstructor:
     templates: [DriveDeskApp]
     templateAttributes:
-      display_name: DriveDesk Instructor
+      display_name: Rijvo Instructor
       start_path: /instructor
     sources: [DriveDesk/Assets-instructor.xcassets]
     settings:
@@ -72,7 +72,7 @@ targets:
   DriveDeskSchool:
     templates: [DriveDeskApp]
     templateAttributes:
-      display_name: DriveDesk School
+      display_name: Rijvo School
       start_path: /admin
     sources: [DriveDesk/Assets-school.xcassets]
     settings:

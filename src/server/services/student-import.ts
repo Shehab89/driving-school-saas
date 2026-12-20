@@ -1,6 +1,6 @@
 /**
  * Bring students over from a previous app, Excel or paper: one call, one
- * transaction. Students already in DriveDesk (same e-mail) are skipped, so
+ * transaction. Students already in Rijvo (same e-mail) are skipped, so
  * running the same file twice does not create doubles. Lessons left from a
  * previous system become a credit adjustment, so the balance carries over.
  */

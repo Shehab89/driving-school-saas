@@ -1,6 +1,6 @@
 # Architecture
 
-DriveDesk is a multi-tenant SaaS for driving schools: students, instructors, vehicles, lessons, progress, payments, e-mail, and a WhatsApp AI assistant. It is built for a one-person school first, and scales to multi-instructor schools without changes.
+Rijvo is a multi-tenant SaaS for driving schools: students, instructors, vehicles, lessons, progress, payments, e-mail, and a WhatsApp AI assistant. It is built for a one-person school first, and scales to multi-instructor schools without changes.
 
 **Stack:** Next.js 15 (App Router, server components and server actions) · TypeScript · PostgreSQL 16 (`pg`, hand-written SQL) · Stripe · Resend · Meta WhatsApp Cloud API · Claude (`@anthropic-ai/sdk`) · Luxon for timezones · Vitest.
 

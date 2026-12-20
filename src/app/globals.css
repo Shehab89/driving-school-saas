@@ -1,4 +1,4 @@
-/* DriveDesk design system — "asphalt & lane amber".
+/* Rijvo design system — "asphalt & lane amber".
    Two brand colours: asphalt (text, primary actions) and amber (the lane
    marking: highlights, progress, the active tab). Everything else is quiet
    neutrals; status colours are only used for status. */
@@ -695,6 +695,28 @@ html[lang="ar"] .cb-strip .w { text-transform: none; letter-spacing: 0; }
 @keyframes scal-pop { from { transform: scale(0.9); opacity: 0.4; } to { transform: none; opacity: 1; } }
 /* Date field + month pop-up + time buttons (booking and moving a lesson) */
 .scal > .eyebrow { display: block; margin: 12px 0 6px; }
+/* Day strip: the week's days with their number of free times. */
+.scal-dayhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 0 6px; }
+.scal-more { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-size: .82rem; font-weight: 600; cursor: pointer; }
+.scal-more:hover { border-color: var(--accent); }
+.scal-more svg { color: var(--accent-ink); }
+.scal-strip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(64px, 1fr); gap: 6px; overflow-x: auto; padding: 2px 2px 6px; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.scal-strip::-webkit-scrollbar { display: none; }
+.scal-day { scroll-snap-align: start; display: grid; justify-items: center; gap: 1px; padding: 8px 4px; min-height: 72px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
+.scal-day .dow { font-size: .72rem; font-weight: 700; color: var(--muted); text-transform: capitalize; }
+.scal-day strong { font-size: 1.05rem; line-height: 1.2; }
+.scal-day .cnt { text-transform: none; font-size: .7rem; font-weight: 700; color: var(--free-ink); background: var(--free-bg); border-radius: 999px; padding: 1px 7px; margin-top: 2px; white-space: nowrap; }
+.scal-day.none { background: var(--surface-2); }
+.scal-day.none strong, .scal-day.none .dow { color: var(--muted); }
+.scal-day.none .cnt { color: var(--busy-ink); background: var(--busy); }
+.scal-day:hover { border-color: var(--accent); }
+.scal-day.on { background: var(--primary); border-color: var(--primary); color: var(--primary-text); }
+.scal-day.on .dow { color: inherit; opacity: .75; }
+.scal-day.on .cnt { background: var(--accent); color: var(--accent-on); }
+.scal-day:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.scal-dayname { text-transform: none; letter-spacing: 0; font-weight: 600; }
+.scal-moved-note { margin: 8px 0 0; display: flex; gap: 6px; align-items: baseline; }
+.scal-moved-note > span { flex: none; }
 .scal-date {
   display: flex; align-items: center; gap: 10px; width: 100%; min-height: 50px; padding: 10px 14px; text-align: start;
   border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font-weight: 700; font-size: 1rem; cursor: pointer;
@@ -817,7 +839,7 @@ details.setting-row > summary { cursor: pointer; font-weight: 600; }
    UX refresh (Nov 2026): ticket-style next lesson, readiness ring, milestones,
    instructor day timeline, portal glance strip, quick-jump palette, gentle
    motion. Ideas borrowed from booking, fitness and ride apps; the look
-   stays DriveDesk's own asphalt & lane amber.
+   stays Rijvo's own asphalt & lane amber.
    ========================================================================== */
 
 /* Motion: content rises in softly; everything respects reduced motion (see top). */
@@ -1091,7 +1113,7 @@ html[lang="ar"] .dp-eyebrow { text-transform: none; letter-spacing: 0; font-size
 .feed-url { display: flex; gap: 8px; align-items: stretch; }
 .feed-url input { flex: 1; min-width: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; }
 
-/* The school's own logo in the app frames (replaces the DriveDesk mark). */
+/* The school's own logo in the app frames (replaces the Rijvo mark). */
 .school-logo { display: block; flex: none; width: auto; object-fit: contain; border-radius: 8px; }
 .brand-preview { display: flex; align-items: center; min-height: 64px; padding: 8px 12px; margin: 8px 0 12px; border: 1px dashed var(--border); border-radius: var(--radius-sm); background: var(--surface-2); }
 .swatches { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
@@ -1115,3 +1137,10 @@ html[lang="ar"] .dp-eyebrow { text-transform: none; letter-spacing: 0; font-size
 .kind-row.new { border-top-style: dashed; }
 .kind-row .check { display: flex; margin: 4px 0; }
 .kind-row > summary { cursor: pointer; padding: 2px 0; }
+
+/* Sign-in: folded school ID. */
+.login-school summary { cursor: pointer; width: fit-content; }
+.login-school summary:hover { color: var(--text); }
+.list-chips { margin: 0 0 12px; }
+.chip-n { font-size: .75rem; font-weight: 700; padding: 0 7px; border-radius: 999px; background: var(--surface-2); color: var(--muted); }
+.chip.on .chip-n { background: var(--accent); color: var(--accent-on); }

@@ -36,7 +36,7 @@ export default async function SupportPage({ searchParams }: { searchParams: Sear
       <div className="page-title">
         <div>
           <h1>{pt("Support access")}</h1>
-          <p>{pt("DriveDesk support cannot see your team, settings or activity log unless you allow it here. Access is read-only, ends by itself, and every look is listed below.")}</p>
+          <p>{pt("Rijvo support cannot see your team, settings or activity log unless you allow it here. Access is read-only, ends by itself, and every look is listed below.")}</p>
         </div>
       </div>
       <Flash searchParams={q} />

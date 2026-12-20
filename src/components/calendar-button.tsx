@@ -18,6 +18,7 @@ export function calendarLabels(t: Translate, price: string | null = null): CalLa
     today: t("common.today"), tomorrow: t("common.tomorrow"), chooseDate: t("common.chooseDate"), year: t("common.year"),
     taken409: t("student.picker.taken409"), reason: t("common.reason"), optional: t("common.optional"), close: t("common.close"), price,
     meetAt: t("student.places.meetAt"), endsAt: t("student.places.endsAt"), movedHint: t("student.places.movedHint"),
+    chosen: t("student.picker.chosen"), nFree: t("student.picker.nFree"), full: t("student.picker.full"),
   };
 }
 

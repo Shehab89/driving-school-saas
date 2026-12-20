@@ -1,5 +1,5 @@
 /**
- * CBR (Centraal Bureau Rijvaardigheidsbewijzen) rules DriveDesk checks before
+ * CBR (Centraal Bureau Rijvaardigheidsbewijzen) rules Rijvo checks before
  * and around an exam. Pure functions so they can be unit-tested; the school
  * still reserves exams in CBR's own portal.
  *

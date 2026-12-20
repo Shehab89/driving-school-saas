@@ -1,8 +1,8 @@
-# DriveDesk – driving school SaaS
+# Rijvo – driving school SaaS
 
 A multi-tenant platform for driving schools. It handles students, instructors, cars, lessons and scheduling, student progress and feedback, rescheduling (with a 24-hour rule), automatic payment requests via Stripe, transactional e-mail via Resend, and a WhatsApp AI assistant (Meta Cloud API plus Claude) that answers students, onboards new ones and books lessons.
 
-DriveDesk has **two phone apps** and a school portal:
+Rijvo has **two phone apps** and a school portal:
 
 | App | Sign-in | For | Tabs |
 |---|---|---|---|
@@ -12,7 +12,7 @@ DriveDesk has **two phone apps** and a school portal:
 
 Each app has its own web-app manifest and icon, so both can be installed on a phone's home screen separately. A student account cannot sign in to the instructor app, and the reverse is refused too.
 
-**Brand:** the DriveDesk mark is a "D" drawn as a road with a dashed lane marking, in two colours: asphalt `#16181D` and lane amber `#F5B000`. There are three variants: the company mark, the student app icon (amber) and the instructor app icon (asphalt). The files are in `public/brand/` and are generated from `src/lib/brand.ts` with `npm run brand`. The interface uses the same two colours: asphalt for text and primary buttons, amber for highlights, progress and the active tab. Status colours appear only on statuses.
+**Brand:** the Rijvo mark is a "D" drawn as a road with a dashed lane marking, in two colours: asphalt `#16181D` and lane amber `#F5B000`. There are three variants: the company mark, the student app icon (amber) and the instructor app icon (asphalt). The files are in `public/brand/` and are generated from `src/lib/brand.ts` with `npm run brand`. The interface uses the same two colours: asphalt for text and primary buttons, amber for highlights, progress and the active tab. Status colours appear only on statuses.
 
 **Schedule:** a time grid for day and week, plus a month overview.
 - **Switching:** views and days change instantly on the client, and a phone can swipe between days.

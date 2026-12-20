@@ -1,6 +1,6 @@
 # Connecting the outside services
 
-DriveDesk works end to end without any outside service: e-mails are printed to
+Rijvo works end to end without any outside service: e-mails are printed to
 the server log, payments fall back to a bank-transfer page, WhatsApp and the AI
 assistant are simply off. Each service below switches on by setting its keys.
 The integration code for all four is written and tested against recorded or

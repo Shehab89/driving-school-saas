@@ -126,7 +126,7 @@ export function renderFeed(args: { calendarName: string; lessons: FeedLesson[]; 
   return [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//DriveDesk//Lessons//EN",
+    "PRODID:-//Rijvo//Lessons//EN",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     `X-WR-CALNAME:${icsEscape(args.calendarName)}`,

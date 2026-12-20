@@ -9,9 +9,9 @@ export async function generateMetadata({ params }: { params: Promise<{ app: stri
   const { app } = await params;
   return app === "student" || app === "instructor"
     ? {
-        title: app === "student" ? "DriveDesk Student" : "DriveDesk Instructor",
+        title: app === "student" ? "Rijvo Student" : "Rijvo Instructor",
         manifest: `/${app}.webmanifest`,
-        appleWebApp: { title: app === "student" ? "DriveDesk Student" : "DriveDesk Instructor", capable: true, statusBarStyle: "default" },
+        appleWebApp: { title: app === "student" ? "Rijvo Student" : "Rijvo Instructor", capable: true, statusBarStyle: "default" },
         icons: { apple: `/app-icons/${app}-apple-touch.png`, icon: `/app-icons/${app}-192.png` },
       }
     : {};

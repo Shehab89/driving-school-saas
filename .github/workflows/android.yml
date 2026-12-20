@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       server_url:
-        description: "DriveDesk server address the apps open (e.g. https://app.drivedesk.nl). Empty: the app asks on first start."
+        description: "Rijvo server address the apps open (e.g. https://app.rijvo.nl). Empty: the app asks on first start."
         required: false
         default: ""
 

@@ -1,6 +1,6 @@
 # Production readiness
 
-Where DriveDesk stands against what a production launch for 50 schools needs,
+Where Rijvo stands against what a production launch for 50 schools needs,
 and what is still open. Legend: ✅ done and tested · 🔒 code done, needs your
 account/keys · ⚖️ needs a professional's review · ⬜ an operator task before
 launch.
