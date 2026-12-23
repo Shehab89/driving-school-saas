@@ -4,9 +4,7 @@
 FROM node:22-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
-# Optional build secret "ca" (extra CA bundle) for builds behind a TLS-intercepting proxy.
-RUN --mount=type=secret,id=ca,required=false \
-    if [ -f /run/secrets/ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/ca; fi; npm ci
+RUN npm ci
 
 FROM node:22-alpine AS builder
 WORKDIR /app
