@@ -40,7 +40,9 @@ jobs:
           SERVER_URL: ${{ inputs.server_url || vars.DRIVEDESK_SERVER_URL }}
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon assembleDebug -PserverUrl="$SERVER_URL" -PversionCode="${{ github.run_number }}"
+          ./gradlew --no-daemon assembleDebug -PserverUrl="$SERVER_URL" -PversionCode="${{ github.run_number }}" \
+            -PfirebaseProjectId="${{ vars.FIREBASE_PROJECT_ID }}" -PfirebaseApiKey="${{ vars.FIREBASE_API_KEY }}" -PfirebaseSenderId="${{ vars.FIREBASE_SENDER_ID }}" \
+            -PfirebaseAppIdStudent="${{ vars.FIREBASE_APP_ID_STUDENT }}" -PfirebaseAppIdInstructor="${{ vars.FIREBASE_APP_ID_INSTRUCTOR }}" -PfirebaseAppIdSchool="${{ vars.FIREBASE_APP_ID_SCHOOL }}"
           mkdir -p ../apk
           for app in student instructor school; do
             cp app/build/outputs/apk/$app/debug/app-$app-debug.apk ../apk/drivolt-$app-test.apk
@@ -114,7 +116,9 @@ jobs:
           chmod +x gradlew
           # versionCode must grow with every upload; the run number does that.
           ./gradlew --no-daemon bundleStudentRelease bundleInstructorRelease -PserverUrl="$SERVER_URL" \
-            -PversionCode="$((100 + ${{ github.run_number }}))" -PversionName="${{ inputs.version_name }}"
+            -PversionCode="$((100 + ${{ github.run_number }}))" -PversionName="${{ inputs.version_name }}" \
+            -PfirebaseProjectId="${{ vars.FIREBASE_PROJECT_ID }}" -PfirebaseApiKey="${{ vars.FIREBASE_API_KEY }}" -PfirebaseSenderId="${{ vars.FIREBASE_SENDER_ID }}" \
+            -PfirebaseAppIdStudent="${{ vars.FIREBASE_APP_ID_STUDENT }}" -PfirebaseAppIdInstructor="${{ vars.FIREBASE_APP_ID_INSTRUCTOR }}" -PfirebaseAppIdSchool="${{ vars.FIREBASE_APP_ID_SCHOOL }}"
           rm -f "$DRIVEDESK_KEYSTORE_FILE"
           mkdir -p ../store
           cp app/build/outputs/bundle/studentRelease/app-student-release.aab ../store/drivolt-student-${{ inputs.version_name }}.aab

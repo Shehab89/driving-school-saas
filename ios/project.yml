@@ -25,6 +25,11 @@ targetTemplates:
     sources:
       - path: DriveDesk
         excludes: ["Assets-*.xcassets"]
+    # Push notifications (lesson reminders). Apple's sandbox for Debug builds, live for Release.
+    entitlements:
+      path: Generated/${target_name}.entitlements
+      properties:
+        aps-environment: $(APS_ENVIRONMENT)
     info:
       path: Generated/${target_name}-Info.plist
       properties:
@@ -38,6 +43,7 @@ targetTemplates:
         UILaunchScreen:
           UIColorName: LaunchBackground
         UIApplicationSupportsIndirectInputEvents: true
+        UIBackgroundModes: [remote-notification]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         ITSAppUsesNonExemptEncryption: false
@@ -49,6 +55,11 @@ targetTemplates:
     settings:
       base:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+      configs:
+        Debug:
+          APS_ENVIRONMENT: development
+        Release:
+          APS_ENVIRONMENT: production
 targets:
   # Published on the App Store: DriveDeskStudent and DriveDeskInstructor (the staff app).
   DriveDeskStudent:

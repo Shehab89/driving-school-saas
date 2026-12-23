@@ -21,7 +21,8 @@ import { invoicePdf } from "../invoices/pdf";
 import { loadInvoice } from "./invoices";
 
 /** Columns that are never handed out: they would let someone sign in or act as the school. */
-const SECRET_COLUMN = /(password|secret|token_hash|pay_token|encrypted|^token_version$)/i;
+/** Columns that are never handed out (also phone push addresses, push_devices.token). */
+const SECRET_COLUMN = /(password|secret|token_hash|pay_token|encrypted|^token_version$|^token$)/i;
 /** Binary columns go out as separate files, not inside the CSV. */
 const BINARY_TYPES = new Set(["bytea"]);
 

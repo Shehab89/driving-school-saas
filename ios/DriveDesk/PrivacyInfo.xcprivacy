@@ -2,7 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!-- Apple privacy manifest. The app itself does no tracking and collects nothing on its own;
      the web app it shows collects account and lesson data for the driving school (see
-     docs/store/PRIVACY_FORMS.md). UserDefaults stores only the server address (reason CA92.1). -->
+     docs/store/PRIVACY_FORMS.md). UserDefaults stores only the server address (reason CA92.1). DeviceID = the push
+     notification token, used only to deliver lesson reminders. -->
 <plist version="1.0">
 <dict>
 	<key>NSPrivacyTracking</key>
@@ -64,6 +65,16 @@
 		<dict>
 			<key>NSPrivacyCollectedDataType</key>
 			<string>NSPrivacyCollectedDataTypeOtherUserContent</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array><string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string></array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeDeviceID</string>
 			<key>NSPrivacyCollectedDataTypeLinked</key>
 			<true/>
 			<key>NSPrivacyCollectedDataTypeTracking</key>

@@ -60,6 +60,9 @@ Add to both:
 ```
 Payments: students pay their driving school for real-world driving lessons
 (guideline 3.1.3(e)). There are no digital goods or in-app purchases.
+Phone features: push notifications remind students and instructors before each lesson
+and when a lesson moves; tapping one opens the lesson. Invoices open in the share sheet,
+meeting points open in Maps.
 Account deletion: Profile > Delete my account (guideline 5.1.1(v)).
 The app is available in Dutch, English and Arabic (follows the phone's language).
 ```
@@ -77,7 +80,7 @@ Choose **All or some functionality is restricted**, then add the logins for that
 
 | Risk | Where | Handling |
 |---|---|---|
-| "Minimum functionality / just a website" (Apple 4.2, Google webview policy) | Both, mostly Apple | The app adds phone features: downloads to the share sheet, Maps/phone/e-mail links, offline screen, pull to refresh. **Strongest fix: push notifications for lesson reminders** (planned next; see docs/store/RELEASE.md). If Apple rejects under 4.2, reply in Resolution Center with the business context above and add push. |
+| "Minimum functionality / just a website" (Apple 4.2, Google webview policy) | Both, mostly Apple | The app adds phone features: downloads to the share sheet, Maps/phone/e-mail links, offline screen, pull to refresh. **Push notifications for lesson reminders** (built in, see RELEASE.md) are the main phone-only feature; mention them in the review notes. If Apple still rejects under 4.2, reply in Resolution Center with the business context above. |
 | Several similar apps (Apple 4.3) | Apple | Two apps with different users and different screens (student vs staff); each review note names the other app. The school-portal shell stays a test build. |
 | Login not working | Both | Keep the demo accounts above alive; never delete the demo school. |
 | Server address question on first start | Both | Store builds have the live server built in and never ask (the release build refuses to build without an https server address). |

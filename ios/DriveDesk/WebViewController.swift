@@ -1,4 +1,5 @@
 import UIKit
+import UserNotifications
 import WebKit
 
 /// DriveDesk on iPhone: a full-screen view of the school's DriveDesk server.
@@ -7,6 +8,8 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     private var webView: WKWebView!
     private let offline = UIStackView()
     private var downloadTargets: [ObjectIdentifier: URL] = [:]
+    private var pendingPath: String?
+    private var lastRegistered: (key: String, at: Date)?
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -36,7 +39,60 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         guard webView.url == nil else { return }
-        if let url = ServerAddress.startURL { webView.load(URLRequest(url: url)) } else { askServer(cancellable: false) }
+        if let path = pendingPath, let url = ServerAddress.url(path: path) {
+            pendingPath = nil
+            webView.load(URLRequest(url: url))
+        } else if let url = ServerAddress.startURL { webView.load(URLRequest(url: url)) } else { askServer(cancellable: false) }
+    }
+
+    // MARK: Push notifications
+
+    /// A tapped notification: open its page (paths on our own server only).
+    func open(path: String) {
+        guard path.hasPrefix("/"), !path.hasPrefix("//") else { return }
+        guard isViewLoaded, webView != nil, webView.url != nil, let url = ServerAddress.url(path: path) else { pendingPath = path; return }
+        webView.load(URLRequest(url: url))
+    }
+
+    /// On a signed-in page: ask once for notifications, then tell the server this phone's address.
+    private func afterSignedInPage(_ url: URL) {
+        let path = url.path
+        let open = ["/login", "/activate", "/reset", "/forgot", "/privacy", "/account-deletion"]
+        // Signed out: whoever signs in next registers this phone straight away.
+        if path.hasPrefix("/login") { lastRegistered = nil }
+        guard ServerAddress.isOwn(url), path != "/", !open.contains(where: { path.hasPrefix($0) }) else { return }
+        let center = UNUserNotificationCenter.current()
+        center.getNotificationSettings { settings in
+            DispatchQueue.main.async {
+                switch settings.authorizationStatus {
+                case .notDetermined:
+                    center.requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
+                        if granted { DispatchQueue.main.async { UIApplication.shared.registerForRemoteNotifications() } }
+                    }
+                case .authorized, .provisional:
+                    if Push.token == nil { UIApplication.shared.registerForRemoteNotifications() } else { self.registerPush() }
+                default: break
+                }
+            }
+        }
+    }
+
+    /// Posts the token from inside the page (uses the sign-in cookie) and keeps it in a
+    /// "push_token" cookie, so signing out stops the messages for this phone.
+    func registerPush() {
+        guard isViewLoaded, let token = Push.token, let url = webView.url, ServerAddress.isOwn(url), let host = url.host else { return }
+        let key = token
+        if let last = lastRegistered, last.key == key, Date().timeIntervalSince(last.at) < 600 { return }
+        lastRegistered = (key, Date())
+        if let cookie = HTTPCookie(properties: [.domain: host, .path: "/", .name: "push_token", .value: token, .secure: "TRUE", .expires: Date().addingTimeInterval(365 * 86400)]) {
+            webView.configuration.websiteDataStore.httpCookieStore.setCookie(cookie)
+        }
+        let body: [String: String] = ["platform": "ios", "appId": Bundle.main.bundleIdentifier ?? "", "token": token, "apnsEnv": Push.environment]
+        // JSON text, then that text again as a JavaScript string literal.
+        guard let json = try? JSONSerialization.data(withJSONObject: body), let text = String(data: json, encoding: .utf8),
+              let literalData = try? JSONSerialization.data(withJSONObject: text, options: .fragmentsAllowed),
+              let literal = String(data: literalData, encoding: .utf8) else { return }
+        webView.evaluateJavaScript("fetch('/api/push/devices',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:\(literal)}).catch(function(){}); 0")
     }
 
     // MARK: No connection screen
@@ -138,6 +194,10 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
             if ServerAddress.isOwn(url) { webView.load(action.request) } else { UIApplication.shared.open(url) }
         }
         return nil
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        if let url = webView.url { afterSignedInPage(url) }
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {

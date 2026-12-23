@@ -4,6 +4,8 @@ plugins {
 
 // Server address baked into the app as its default. Users can still change it in the app.
 def serverUrl = (findProperty("serverUrl") ?: "").toString().trim().replaceAll('/+$', "")
+// Firebase (push notifications). Empty = the app runs without push.
+def prop = { String name -> (findProperty(name) ?: "").toString().trim() }
 
 // Release signing comes only from environment variables (CI secrets), never from files in git.
 def releaseKeystore = System.getenv("DRIVEDESK_KEYSTORE_FILE")
@@ -26,6 +28,9 @@ android {
         versionCode((findProperty("versionCode") ?: "1").toString().toInteger())
         versionName((findProperty("versionName") ?: "0.1.0").toString())
         buildConfigField "String", "DEFAULT_SERVER_URL", "\"${serverUrl}\""
+        buildConfigField "String", "FIREBASE_PROJECT_ID", "\"${prop("firebaseProjectId")}\""
+        buildConfigField "String", "FIREBASE_API_KEY", "\"${prop("firebaseApiKey")}\""
+        buildConfigField "String", "FIREBASE_SENDER_ID", "\"${prop("firebaseSenderId")}\""
     }
 
     flavorDimensions "app"
@@ -35,6 +40,7 @@ android {
         student {
             dimension "app"
             applicationId "com.drivolt.student"
+            buildConfigField "String", "FIREBASE_APP_ID", "\"${prop("firebaseAppIdStudent")}\""
             buildConfigField "String", "START_PATH", "\"/student\""
             resValue "string", "app_name", "Drivolt Student"
             resValue "color", "brand_tile", "#F5B000"
@@ -43,6 +49,7 @@ android {
         instructor {
             dimension "app"
             applicationId "com.drivolt.instructor"
+            buildConfigField "String", "FIREBASE_APP_ID", "\"${prop("firebaseAppIdInstructor")}\""
             buildConfigField "String", "START_PATH", "\"/instructor\""
             resValue "string", "app_name", "Drivolt Instructor"
             resValue "color", "brand_tile", "#0B1B3F"
@@ -52,6 +59,7 @@ android {
         school {
             dimension "app"
             applicationId "com.drivolt.school"
+            buildConfigField "String", "FIREBASE_APP_ID", "\"${prop("firebaseAppIdSchool")}\""
             buildConfigField "String", "START_PATH", "\"/admin\""
             resValue "string", "app_name", "Drivolt School"
             resValue "color", "brand_tile", "#F6F7F8"
@@ -89,4 +97,10 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+}
+
+dependencies {
+    // Push notifications only; no analytics or other Firebase parts.
+    implementation platform("com.google.firebase:firebase-bom:35.3.0")
+    implementation "com.google.firebase:firebase-messaging"
 }

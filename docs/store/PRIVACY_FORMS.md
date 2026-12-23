@@ -7,8 +7,12 @@ location, analytics), update this file, `/privacy` and both store forms together
 
 Facts the answers rest on (checked in the code, Dec 2026):
 
-- The phone app is a shell around the web app; it has no SDKs, no analytics, no ads,
-  no crash reporter. Only the server address is stored on the phone.
+- The phone app is a shell around the web app; no analytics, no ads, no crash reporter.
+  The only SDK is Firebase Cloud Messaging on Android (push only; analytics switched off).
+  The phone stores the server address and its push token.
+- Push notifications (lesson reminders): the app's push token is sent to the server when
+  the user allows notifications; deleted on sign-out or when the push service reports the
+  app removed. Delivered by Google FCM (Android) and Apple APNs (iPhone).
 - No GPS/location access. Meeting points are addresses typed by the school or student.
 - All traffic is HTTPS (store builds refuse plain http).
 - Data is processed for the driving school (controller); Drivolt is the processor.
@@ -40,10 +44,11 @@ purpose **App functionality** + **Account management** where marked):
 | Financial info | Purchase history | Lesson payments and invoices | Required |
 | Messages | Other in-app messages | Messages from the school to students | Optional |
 | App activity | Other user-generated content | Lesson notes, progress per skill, exam results | Required |
+| Device or other IDs | Device or other IDs | Push token, only to deliver lesson reminders | Optional (only if notifications are allowed) |
 | Files and docs | Files and docs | School logo, student import file (**staff app only**; leave out for the student app) | Optional |
 
 Not collected: location, health, photos/videos (other than the school logo upload above),
-audio, contacts, calendar, web browsing, device or other IDs, crash logs, diagnostics.
+audio, contacts, calendar, web browsing, crash logs, diagnostics.
 Payment card details are entered on Stripe's own page and never reach Drivolt.
 
 ## Apple: App Privacy ("nutrition labels")
@@ -64,6 +69,7 @@ purpose **App Functionality** only.
 | User Content | Other User Content (lesson notes, progress) |
 | User Content | Customer Support (messages to the school) |
 | Identifiers | User ID |
+| Identifiers | Device ID (push token for lesson reminders) |
 
 The app's privacy manifest (`ios/DriveDesk/PrivacyInfo.xcprivacy`) declares the same,
 plus the one "required reason" API it uses (UserDefaults, reason CA92.1).

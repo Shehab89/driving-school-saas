@@ -95,9 +95,36 @@ Web-only changes reach the apps without a store release (the apps show the live 
 app). A new store build is needed only when `android/` or `ios/` change, or for a new
 icon/name. Raise `version_name` each time (1.0.1, 1.1.0, …).
 
-## Next: push notifications
+## Push notifications (lesson reminders)
 
-Planned to strengthen review (Apple 4.2) and replace e-mail-only reminders on phones:
-Firebase Cloud Messaging (Android, free) and APNs (iPhone, included in the Apple
-membership). Needs a Firebase project and an APNs key; when added, update
-PRIVACY_FORMS.md (device push token) and `/privacy`.
+Built in (free services only). The apps ask for permission after sign-in, register the
+phone with the server, and show reminders 30 minutes before a lesson (and the day-ahead
+reminder, moved/cancelled lessons, earlier free slots; instructors: next lesson). Tapping
+one opens that lesson. E-mail reminders keep going as before. Until the keys below are
+set, the apps work exactly as before, without push.
+
+**Android: Firebase (free "Spark" plan, no card needed)**
+
+1. https://console.firebase.google.com → Add project "Drivolt" (Google Analytics: **off**).
+2. Project settings → General → Add app → Android, twice: package `com.drivolt.student`
+   and `com.drivolt.instructor` (optionally `com.drivolt.school`). Skip the
+   google-services.json download and SDK steps.
+3. Copy into GitHub repository **variables** (not secrets; these values are inside every
+   app anyway): `FIREBASE_PROJECT_ID` (Project ID), `FIREBASE_API_KEY` (Web API key),
+   `FIREBASE_SENDER_ID` (Project number), `FIREBASE_APP_ID_STUDENT`,
+   `FIREBASE_APP_ID_INSTRUCTOR`, `FIREBASE_APP_ID_SCHOOL` (each app's "App ID").
+4. Project settings → Service accounts → Generate new private key → put the whole JSON
+   on the **server** as env `FCM_SERVICE_ACCOUNT` (this one *is* secret), and set
+   `PUSH_PROVIDER=live`.
+
+**iPhone: APNs (included in the Apple Developer membership)**
+
+1. developer.apple.com → Certificates, Identifiers & Profiles → **Keys** → + → tick
+   *Apple Push Notifications service (APNs)* → download the `.p8` (once only).
+2. On the server: `APNS_KEY` (the .p8 text), `APNS_KEY_ID`, `APNS_TEAM_ID`,
+   `PUSH_PROVIDER=live`.
+3. Push is switched on for the two bundle IDs automatically by Xcode's cloud signing
+   (entitlement `aps-environment` in `ios/project.yml`).
+
+Privacy: the push token is in PRIVACY_FORMS.md, `/privacy` and the iPhone privacy
+manifest. Google (FCM) and Apple (APNs) are listed as recipients in `/privacy`.
