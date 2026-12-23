@@ -32,7 +32,7 @@ async function importAction(fd: FormData) {
       const x = r!;
       return [
         pt("{count} students imported", { count: x.created }),
-        x.skippedExisting ? pt("{count} were already in Rijvo", { count: x.skippedExisting }) : "",
+        x.skippedExisting ? pt("{count} were already in Drivolt", { count: x.skippedExisting }) : "",
         x.invalid.length ? pt("{count} rows skipped (check name, e-mail or date)", { count: x.invalid.length }) : "",
         x.creditsAdded ? pt("{count} lesson credits carried over", { count: x.creditsAdded }) : "",
       ].filter(Boolean).join(" · ");
@@ -75,7 +75,7 @@ export default async function ImportPage({ searchParams }: { searchParams: Searc
       <div className="page-title">
         <div>
           <h1>{pt("Import students")}</h1>
-          <p>{pt("Move your students from Excel, another app or a paper list in a few minutes. Students already in Rijvo (same e-mail) are skipped, so you can run it again safely.")}</p>
+          <p>{pt("Move your students from Excel, another app or a paper list in a few minutes. Students already in Drivolt (same e-mail) are skipped, so you can run it again safely.")}</p>
         </div>
         <div className="actions"><Link className="btn" href="/admin/students">{pt("Students")}</Link></div>
       </div>

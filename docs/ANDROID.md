@@ -1,14 +1,14 @@
-# Rijvo Android apps
+# Drivolt Android apps
 
 Three Android apps, built from one small project in `android/`:
 
 | App | Package | Opens |
 |---|---|---|
-| Rijvo Student | `nl.drivedesk.student` | `/student` |
-| Rijvo Instructor | `nl.drivedesk.instructor` | `/instructor` |
-| Rijvo School | `nl.drivedesk.school` | `/admin` |
+| Drivolt Student | `nl.drivedesk.student` | `/student` |
+| Drivolt Instructor | `nl.drivedesk.instructor` | `/instructor` |
+| Drivolt School | `nl.drivedesk.school` | `/admin` |
 
-Each app is a full-screen view of the Rijvo web app on the school's server
+Each app is a full-screen view of the Drivolt web app on the school's server
 (a WebView shell, no app logic of its own), so every feature and fix in the web
 app reaches the Android apps without a new release. Test builds get `.test` added
 to the package name, so they install next to a Play Store version.
@@ -32,7 +32,7 @@ network (e.g. `http://192.168.1.20:3000`). The live server must use `https://`.
 - Downloads (invoice PDF, bookkeeping ZIP, `.ics`) go to the phone's Downloads, with the sign-in cookie.
 - Links to other sites (Google Maps route, CBR, Stripe dashboard, `tel:`, `mailto:`) open in the phone's own apps.
 - Back button goes back in the app; a "No connection" screen with Try again.
-- The user agent ends with `RijvoAndroid/<version>` so the server can recognise the apps.
+- The user agent ends with `DrivoltAndroid/<version>` so the server can recognise the apps.
 - Texts in English, Dutch and Arabic (follows the phone's language).
 
 Not supported inside the shell: web push notifications (Android WebView has none).

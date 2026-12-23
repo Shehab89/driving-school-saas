@@ -104,7 +104,7 @@ export default async function ExamsPage({ searchParams }: { searchParams: Search
           </div>
         )}
       </section>
-      <p className="small muted">{pt("Rijvo is not yet connected to CBR: exams are reserved in the CBR portal and noted here by hand. A direct link with CBR is planned.")}</p>
+      <p className="small muted">{pt("Drivolt is not yet connected to CBR: exams are reserved in the CBR portal and noted here by hand. A direct link with CBR is planned.")}</p>
     </>
   );
 }

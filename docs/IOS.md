@@ -1,12 +1,12 @@
-# Rijvo iPhone apps
+# Drivolt iPhone apps
 
 Same three apps as Android (see `docs/ANDROID.md`), built from `ios/`:
 
 | App | Bundle ID | Opens |
 |---|---|---|
-| Rijvo Student | `nl.drivedesk.student` | `/student` |
-| Rijvo Instructor | `nl.drivedesk.instructor` | `/instructor` |
-| Rijvo School | `nl.drivedesk.school` | `/admin` |
+| Drivolt Student | `nl.drivedesk.student` | `/student` |
+| Drivolt Instructor | `nl.drivedesk.instructor` | `/instructor` |
+| Drivolt School | `nl.drivedesk.school` | `/admin` |
 
 A Swift `WKWebView` shell around the web app (no third-party code). The Xcode
 project is generated from `ios/project.yml` with XcodeGen, so there is no
@@ -24,18 +24,18 @@ network addresses (test builds against a development server).
 Sign-in kept between starts, file and photo uploads, downloads (invoice PDF,
 bookkeeping ZIP, `.ics`) open the share sheet, other sites / `tel:` / `mailto:` /
 Maps open outside, swipe back, pull to refresh, web page confirm dialogs, texts in
-English, Dutch and Arabic. User agent ends with `RijvoiOS/<version>`.
+English, Dutch and Arabic. User agent ends with `DrivoltiOS/<version>`.
 
 ## Building and testing
 
 - GitHub Actions (`.github/workflows/ios.yml`) builds all three for the iOS
   Simulator on a macOS runner and starts each one. No Apple account needed.
-- On a Mac: `brew install xcodegen && cd ios && xcodegen && open Rijvo.xcodeproj`.
+- On a Mac: `brew install xcodegen && cd ios && xcodegen && open Drivolt.xcodeproj`.
 
 ## Without the App Store
 
 The web app is already an installable web app on iPhone: open it in Safari, tap
-Share, then "Add to Home Screen". It gets the Rijvo icon and opens full screen.
+Share, then "Add to Home Screen". It gets the Drivolt icon and opens full screen.
 
 ## Publishing on the App Store (later)
 

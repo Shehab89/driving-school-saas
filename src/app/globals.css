@@ -1,4 +1,4 @@
-/* Rijvo design system — "asphalt & lane amber".
+/* Drivolt design system — "asphalt & lane amber".
    Two brand colours: asphalt (text, primary actions) and amber (the lane
    marking: highlights, progress, the active tab). Everything else is quiet
    neutrals; status colours are only used for status. */
@@ -839,7 +839,7 @@ details.setting-row > summary { cursor: pointer; font-weight: 600; }
    UX refresh (Nov 2026): ticket-style next lesson, readiness ring, milestones,
    instructor day timeline, portal glance strip, quick-jump palette, gentle
    motion. Ideas borrowed from booking, fitness and ride apps; the look
-   stays Rijvo's own asphalt & lane amber.
+   stays Drivolt's own asphalt & lane amber.
    ========================================================================== */
 
 /* Motion: content rises in softly; everything respects reduced motion (see top). */
@@ -1113,7 +1113,7 @@ html[lang="ar"] .dp-eyebrow { text-transform: none; letter-spacing: 0; font-size
 .feed-url { display: flex; gap: 8px; align-items: stretch; }
 .feed-url input { flex: 1; min-width: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; }
 
-/* The school's own logo in the app frames (replaces the Rijvo mark). */
+/* The school's own logo in the app frames (replaces the Drivolt mark). */
 .school-logo { display: block; flex: none; width: auto; object-fit: contain; border-radius: 8px; }
 .brand-preview { display: flex; align-items: center; min-height: 64px; padding: 8px 12px; margin: 8px 0 12px; border: 1px dashed var(--border); border-radius: var(--radius-sm); background: var(--surface-2); }
 .swatches { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }

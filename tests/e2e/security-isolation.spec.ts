@@ -86,13 +86,13 @@ test.beforeAll(async () => {
     conversation: (await sql<{ id: string }>(`SELECT id FROM whatsapp_conversations WHERE school_id = $1 LIMIT 1`, [a]))[0]?.id ?? "",
   };
   const bStu = await one(`SELECT id, last_name FROM students WHERE id = $1`, [bStudent.id]);
-  // School B's seed has only past lessons; give it one upcoming lesson to attack from.
-  // (Taken from the instructor, not from a past lesson of this student: the seed skips
-  // weekend dates, so on some days this student has no past lesson at all.)
+  // School B's seed has only past lessons (and on some dates none for this student,
+  // because seeded lessons that fall on a weekend are skipped); give it one upcoming
+  // lesson to attack from, built from the student row so it never depends on the date.
   await sql(
     `INSERT INTO lessons (school_id, student_id, instructor_id, start_time, end_time, lesson_number, price_cents, currency)
-     SELECT $1, $2, i.id, date_trunc('hour', now()) + interval '10 days', date_trunc('hour', now()) + interval '10 days 1 hour', 99, 5000, 'EUR'
-       FROM instructors i WHERE i.school_id = $1 ORDER BY i.created_at LIMIT 1
+     SELECT s.school_id, s.id, s.primary_instructor_id, date_trunc('hour', now()) + interval '10 days', date_trunc('hour', now()) + interval '10 days 1 hour', 99, 5000, 'EUR'
+       FROM students s WHERE s.school_id = $1 AND s.id = $2
      ON CONFLICT DO NOTHING`,
     [b, bStudent.id],
   );

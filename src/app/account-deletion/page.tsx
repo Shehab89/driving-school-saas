@@ -7,7 +7,7 @@ import { env } from "@/lib/env";
 import { ACCOUNT_DELETION } from "./content";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Delete your account · Rijvo" };
+export const metadata: Metadata = { title: "Delete your account · Drivolt" };
 
 /**
  * Public page on how to delete an account, with or without the app. This is the
