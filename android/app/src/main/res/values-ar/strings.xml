@@ -12,4 +12,6 @@
     <string name="download_started">جارٍ التنزيل…</string>
     <string name="download_failed">تعذّر بدء التنزيل.</string>
     <string name="no_app">لا يوجد تطبيق على هذا الهاتف يمكنه فتح هذا الرابط.</string>
+    <string name="push_channel">تذكيرات الدروس</string>
+    <string name="push_channel_description">تذكيرات قبل دروس القيادة وأي تغيير فيها</string>
 </resources>

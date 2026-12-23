@@ -4,9 +4,9 @@ Same three apps as Android (see `docs/ANDROID.md`), built from `ios/`:
 
 | App | Bundle ID | Opens |
 |---|---|---|
-| Drivolt Student | `nl.drivedesk.student` | `/student` |
-| Drivolt Instructor | `nl.drivedesk.instructor` | `/instructor` |
-| Drivolt School | `nl.drivedesk.school` | `/admin` |
+| Drivolt Student | `com.drivolt.student` | `/student` |
+| Drivolt Instructor | `com.drivolt.instructor` | `/instructor` |
+| Drivolt School | `com.drivolt.school` | `/admin` |
 
 A Swift `WKWebView` shell around the web app (no third-party code). The Xcode
 project is generated from `ios/project.yml` with XcodeGen, so there is no
@@ -48,3 +48,6 @@ Share, then "Add to Home Screen". It gets the Drivolt icon and opens full screen
    notifications for lesson reminders, and a privacy policy URL.
 
 Bundle IDs can't change once an app is published.
+
+
+Store publishing (student app + staff app): see [docs/store/RELEASE.md](store/RELEASE.md).

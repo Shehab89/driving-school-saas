@@ -4,9 +4,9 @@ Three Android apps, built from one small project in `android/`:
 
 | App | Package | Opens |
 |---|---|---|
-| Drivolt Student | `nl.drivedesk.student` | `/student` |
-| Drivolt Instructor | `nl.drivedesk.instructor` | `/instructor` |
-| Drivolt School | `nl.drivedesk.school` | `/admin` |
+| Drivolt Student | `com.drivolt.student` | `/student` |
+| Drivolt Instructor | `com.drivolt.instructor` | `/instructor` |
+| Drivolt School | `com.drivolt.school` | `/admin` |
 
 Each app is a full-screen view of the Drivolt web app on the school's server
 (a WebView shell, no app logic of its own), so every feature and fix in the web
@@ -58,3 +58,6 @@ upload key. The release build signs only from environment variables
 `DRIVEDESK_KEY_PASSWORD`), never from files in git. Build with
 `./gradlew bundleRelease -PserverUrl=https://<live server> -PversionCode=<n>`.
 The package names above can't change once an app is published.
+
+
+Store publishing (student app + staff app): see [docs/store/RELEASE.md](store/RELEASE.md).

@@ -1,9 +1,10 @@
 # Xcode project definition. Generate the .xcodeproj with XcodeGen:
 #   brew install xcodegen && cd ios && xcodegen
-# Three apps share one code base; each opens its own start page.
+# Student app + staff app (both in the stores) and a school-portal test app share one
+# code base; each opens its own start page.
 name: DriveDesk
 options:
-  bundleIdPrefix: nl.drivedesk
+  bundleIdPrefix: com.drivolt
   deploymentTarget:
     iOS: "15.0"
 settings:
@@ -24,6 +25,11 @@ targetTemplates:
     sources:
       - path: DriveDesk
         excludes: ["Assets-*.xcassets"]
+    # Push notifications (lesson reminders). Apple's sandbox for Debug builds, live for Release.
+    entitlements:
+      path: Generated/${target_name}.entitlements
+      properties:
+        aps-environment: $(APS_ENVIRONMENT)
     info:
       path: Generated/${target_name}-Info.plist
       properties:
@@ -37,6 +43,7 @@ targetTemplates:
         UILaunchScreen:
           UIColorName: LaunchBackground
         UIApplicationSupportsIndirectInputEvents: true
+        UIBackgroundModes: [remote-notification]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         ITSAppUsesNonExemptEncryption: false
@@ -48,26 +55,36 @@ targetTemplates:
     settings:
       base:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+      configs:
+        Debug:
+          APS_ENVIRONMENT: development
+        Release:
+          APS_ENVIRONMENT: production
 targets:
+  # Published on the App Store: DriveDeskStudent and DriveDeskInstructor (the staff app).
   DriveDeskStudent:
     templates: [DriveDeskApp]
+    scheme: {}   # shared scheme, used by the TestFlight workflow
     templateAttributes:
       display_name: Drivolt Student
       start_path: /student
     sources: [DriveDesk/Assets-student.xcassets]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: nl.drivedesk.student
+        PRODUCT_BUNDLE_IDENTIFIER: com.drivolt.student
+        TARGETED_DEVICE_FAMILY: "1"   # iPhone only in the store
         PRODUCT_NAME: DriveDesk Student
   DriveDeskInstructor:
     templates: [DriveDeskApp]
+    scheme: {}   # shared scheme, used by the TestFlight workflow
     templateAttributes:
       display_name: Drivolt Instructor
       start_path: /instructor
     sources: [DriveDesk/Assets-instructor.xcassets]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: nl.drivedesk.instructor
+        PRODUCT_BUNDLE_IDENTIFIER: com.drivolt.instructor
+        TARGETED_DEVICE_FAMILY: "1"   # iPhone only in the store
         PRODUCT_NAME: DriveDesk Instructor
   DriveDeskSchool:
     templates: [DriveDeskApp]
@@ -77,5 +94,5 @@ targets:
     sources: [DriveDesk/Assets-school.xcassets]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: nl.drivedesk.school
+        PRODUCT_BUNDLE_IDENTIFIER: com.drivolt.school
         PRODUCT_NAME: DriveDesk School
