@@ -4,7 +4,6 @@ Same three apps as Android (see `docs/ANDROID.md`), built from `ios/`:
 
 | App | Bundle ID | Opens |
 |---|---|---|
-| Drivolt (store app) | `com.drivolt.app` | `/` (server picks the role's home) |
 | Drivolt Student | `com.drivolt.student` | `/student` |
 | Drivolt Instructor | `com.drivolt.instructor` | `/instructor` |
 | Drivolt School | `com.drivolt.school` | `/admin` |
@@ -51,4 +50,4 @@ Share, then "Add to Home Screen". It gets the Drivolt icon and opens full screen
 Bundle IDs can't change once an app is published.
 
 
-Store publishing (one app, Drivolt): see [docs/store/RELEASE.md](store/RELEASE.md).
+Store publishing (student app + staff app): see [docs/store/RELEASE.md](store/RELEASE.md).

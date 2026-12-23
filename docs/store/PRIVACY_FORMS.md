@@ -1,6 +1,6 @@
 # Drivolt store privacy forms
 
-Answers for Google Play's **Data safety** form and Apple's **App Privacy** labels, plus
+Answers (the same for the student app and the staff app, except where noted) for Google Play's **Data safety** form and Apple's **App Privacy** labels, plus
 the other policy questionnaires. They match the privacy statement at `/privacy`
 (src/app/privacy/content.ts). If the app starts collecting something new (push tokens,
 location, analytics), update this file, `/privacy` and both store forms together.
@@ -40,7 +40,7 @@ purpose **App functionality** + **Account management** where marked):
 | Financial info | Purchase history | Lesson payments and invoices | Required |
 | Messages | Other in-app messages | Messages from the school to students | Optional |
 | App activity | Other user-generated content | Lesson notes, progress per skill, exam results | Required |
-| Files and docs | Files and docs | School logo, student import file (staff only) | Optional |
+| Files and docs | Files and docs | School logo, student import file (**staff app only**; leave out for the student app) | Optional |
 
 Not collected: location, health, photos/videos (other than the school logo upload above),
 audio, contacts, calendar, web browsing, device or other IDs, crash logs, diagnostics.
@@ -75,7 +75,7 @@ plus the one "required reason" API it uses (UserDefaults, reason CA92.1).
 | App access | **All or some functionality is restricted** → give the reviewer logins (see REVIEW_NOTES.md) |
 | Ads | **No**, the app contains no ads |
 | Content rating (IARC questionnaire) | Category **Utility, Productivity, Communication or Other**; no violence, sex, drugs, gambling; **users can interact/exchange content: No** (messages only from the own driving school, no public posts); shares location: No; digital purchases: No → expected rating **PEGI 3 / Everyone** |
-| Target audience | **16–17** and **18 and over** (Dutch 2toDrive lets students start lessons at 16½). Not designed for children under 13, so the Families policy does not apply |
+| Target audience | Student app: **16–17** and **18 and over**; staff app: **18 and over** (Dutch 2toDrive lets students start lessons at 16½). Not designed for children under 13, so the Families policy does not apply |
 | News app | No |
 | COVID-19 contact tracing | No |
 | Data safety | As above |

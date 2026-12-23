@@ -11,7 +11,7 @@ on:
         required: false
         default: ""
       testflight:
-        description: "Also build Drivolt for the App Store and upload it to TestFlight"
+        description: "Also build the student and staff apps for the App Store and upload them to TestFlight"
         type: boolean
         required: false
         default: false
@@ -24,7 +24,7 @@ permissions:
   contents: read
 
 jobs:
-  # Builds the iPhone apps (Drivolt + three single-role test apps) for the iOS Simulator (no Apple account needed) and
+  # Builds the iPhone apps (student, staff, school portal) for the iOS Simulator (no Apple account needed) and
   # starts each one to check it opens without crashing. Real-iPhone builds for
   # TestFlight / App Store need the owner's Apple Developer account (see docs/IOS.md).
   build-and-smoke-test:
@@ -39,7 +39,7 @@ jobs:
         env:
           SERVER_URL: ${{ inputs.server_url || vars.DRIVEDESK_SERVER_URL }}
         run: |
-          for t in Drivolt DriveDeskStudent DriveDeskInstructor DriveDeskSchool; do
+          for t in DriveDeskStudent DriveDeskInstructor DriveDeskSchool; do
             xcodebuild -project DriveDesk.xcodeproj -target $t -sdk iphonesimulator -configuration Debug \
               CODE_SIGNING_ALLOWED=NO DRIVEDESK_SERVER_URL="$SERVER_URL" build | tail -3
           done
@@ -47,13 +47,12 @@ jobs:
       - name: Start each app on an iPhone simulator
         working-directory: ios
         run: |
-          set -e
+          set -eo pipefail
           DEVICE=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
           xcrun simctl boot "$DEVICE"
           xcrun simctl bootstatus "$DEVICE" -b
-          for app in Drivolt Student Instructor School; do
-            if [ $app = Drivolt ]; then id=com.drivolt.app; path="build/Debug-iphonesimulator/Drivolt.app"
-            else id=com.drivolt.$(echo $app | tr A-Z a-z); path="build/Debug-iphonesimulator/DriveDesk $app.app"; fi
+          for app in Student Instructor School; do
+            id=com.drivolt.$(echo $app | tr A-Z a-z); path="build/Debug-iphonesimulator/DriveDesk $app.app"
             xcrun simctl install "$DEVICE" "$path"
             xcrun simctl launch "$DEVICE" $id
             sleep 8
@@ -68,7 +67,7 @@ jobs:
           path: ios/screen-*.png
           retention-days: 14
 
-  # App Store: archives Drivolt for real iPhones, signs it with Apple's cloud signing and
+  # App Store: archives the student and staff apps for real iPhones, signs it with Apple's cloud signing and
   # uploads it to TestFlight (then "Submit for review" in App Store Connect). Runs only
   # when started by hand with "testflight" ticked. Needs these repository secrets (see
   # docs/store/RELEASE.md): APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (the
@@ -97,13 +96,9 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
-          set -e
+          set -eo pipefail
           KEY="$RUNNER_TEMP/AuthKey.p8"; printf '%s' "$ASC_KEY_P8" > "$KEY"
           AUTH="-allowProvisioningUpdates -authenticationKeyPath $KEY -authenticationKeyID $ASC_KEY_ID -authenticationKeyIssuerID $ASC_ISSUER_ID"
-          xcodebuild -project DriveDesk.xcodeproj -scheme Drivolt -configuration Release \
-            -destination generic/platform=iOS -archivePath "$RUNNER_TEMP/Drivolt.xcarchive" $AUTH \
-            DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic DRIVEDESK_SERVER_URL="$SERVER_URL" \
-            MARKETING_VERSION="${{ inputs.version_name }}" CURRENT_PROJECT_VERSION="${{ github.run_number }}" archive | tail -5
           cat > "$RUNNER_TEMP/export.plist" <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -114,7 +109,13 @@ jobs:
             <key>signingStyle</key><string>automatic</string>
           </dict></plist>
           PLIST
-          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Drivolt.xcarchive" \
-            -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/export" $AUTH | tail -5
+          for scheme in DriveDeskStudent DriveDeskInstructor; do
+            xcodebuild -project DriveDesk.xcodeproj -scheme $scheme -configuration Release \
+              -destination generic/platform=iOS -archivePath "$RUNNER_TEMP/$scheme.xcarchive" $AUTH \
+              DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic DRIVEDESK_SERVER_URL="$SERVER_URL" \
+              MARKETING_VERSION="${{ inputs.version_name }}" CURRENT_PROJECT_VERSION="${{ github.run_number }}" archive | tail -5
+            xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/$scheme.xcarchive" \
+              -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/export-$scheme" $AUTH | tail -5
+          done
           rm -f "$KEY"
-          echo "Uploaded. It shows in App Store Connect > TestFlight after Apple's processing (10-30 min)."
+          echo "Uploaded. They show in App Store Connect > TestFlight after Apple's processing (10-30 min)."

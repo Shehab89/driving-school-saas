@@ -1,17 +1,22 @@
 # Publishing Drivolt on Google Play and the App Store
 
-One app is published: **Drivolt**. Everyone signs in and the server sends each role
-(student, instructor, school owner, solo instructor) to its own screens.
+Two apps are published (Shehab's decision, 23 Dec 2026):
+
+| | Student app | Staff app |
+|---|---|---|
+| Store name | Drivolt Leerling / Student / للطلاب | Drivolt Instructeur / Instructor / للمدربين |
+| Who | students | instructors, school owners, admins (what each sees depends on the role) |
+| App ID, both stores (can never change after the first upload) | `com.drivolt.student` | `com.drivolt.instructor` |
+| Opens | `/student` | `/instructor` |
+| Built from | `android/` flavour `student`, `ios/` target `DriveDeskStudent` | flavour `instructor`, target `DriveDeskInstructor` |
 
 | | Google Play | App Store |
 |---|---|---|
-| App ID (can never change after the first upload) | `com.drivolt.app` | `com.drivolt.app` |
-| Built from | `android/`, flavour `drivolt` | `ios/`, target `Drivolt` |
 | Store build | GitHub Actions → "Android apps" → Run workflow, tick **store_build** | GitHub Actions → "iPhone apps" → Run workflow, tick **testflight** |
-| Output | `drivolt-<version>.aab` in the run's Artifacts → upload in Play Console | Uploaded straight to TestFlight |
+| Output | `drivolt-student-<version>.aab` and `drivolt-staff-<version>.aab` in the run's Artifacts → upload each in its own Play Console app | Both uploaded straight to TestFlight |
 
-The single-role apps (`com.drivolt.student`, `.instructor`, `.school`) stay test builds
-for direct installs; publishing them as well would risk Apple guideline 4.3 (copies).
+The school-portal shell (`com.drivolt.school`) stays a test build. The two apps have
+clearly different users and screens, which keeps Apple guideline 4.3 (copies) low-risk.
 
 Texts: [LISTING.md](LISTING.md). Privacy forms: [PRIVACY_FORMS.md](PRIVACY_FORMS.md).
 Reviewer logins and notes: [REVIEW_NOTES.md](REVIEW_NOTES.md). Graphics: `docs/store/graphics/`.
@@ -53,7 +58,7 @@ Keep the `.jks` file and passwords in a password manager as well.
 
 Store build: Actions → **Android apps** → Run workflow → tick *store_build*, version
 e.g. `1.0.0` → download `drivolt-google-play-bundle` → Play Console → Test and
-release → upload the `.aab`. `versionCode` is 100 + the run number, so it always grows.
+release → upload each `.aab` to its own app. `versionCode` is 100 + the run number, so it always grows.
 
 ## Apple signing (once)
 
@@ -63,9 +68,11 @@ to handle by hand.
 1. App Store Connect → Users and Access → Integrations → **App Store Connect API** →
    generate a **Team key** with role **App Manager**. Download the `.p8` (only once!).
 2. Membership page → **Team ID** (10 characters).
-3. App Store Connect → Apps → **+ New App**: platform iOS, name *Drivolt*, primary
-   language Dutch, bundle ID `com.drivolt.app` (register it first under Certificates,
-   Identifiers & Profiles → Identifiers if it is not in the list), SKU `drivolt-ios`.
+3. App Store Connect → Apps → **+ New App**, twice: name *Drivolt Leerling*, bundle ID
+   `com.drivolt.student`, SKU `drivolt-student`; and *Drivolt Instructeur*, bundle ID
+   `com.drivolt.instructor`, SKU `drivolt-staff`. Primary language Dutch. (Register
+   the bundle IDs first under Certificates, Identifiers & Profiles → Identifiers if they
+   are not in the list.)
 4. Repository secrets:
 
 | Secret | Value |
@@ -76,7 +83,7 @@ to handle by hand.
 | `ASC_KEY_P8` | the whole text of the `.p8` file, including the BEGIN/END lines |
 
 Store build: Actions → **iPhone apps** → Run workflow → tick *testflight* → after
-10–30 minutes the build is in App Store Connect → TestFlight → add it to the version
+10–30 minutes both builds are in App Store Connect → TestFlight → add it to the version
 → Submit for Review.
 
 The TestFlight job has not run yet (it needs the account); expect one round of fixes

@@ -12,8 +12,6 @@ import { chromium } from "playwright";
 import { BRAND, MARK_COLORS, markShapes } from "../src/lib/brand";
 
 const apps = {
-  // The store app (Google Play / App Store).
-  drivolt: { tile: MARK_COLORS.instructor.tile, road: MARK_COLORS.instructor.bolt, lane: MARK_COLORS.instructor.lane },
   student: { tile: MARK_COLORS.student.tile, road: MARK_COLORS.student.bolt, lane: MARK_COLORS.student.lane },
   instructor: { tile: MARK_COLORS.instructor.tile, road: MARK_COLORS.instructor.bolt, lane: MARK_COLORS.instructor.lane },
   school: { tile: MARK_COLORS.company.tile, road: MARK_COLORS.company.bolt, lane: MARK_COLORS.company.lane },

@@ -11,7 +11,7 @@ on:
         required: false
         default: ""
       store_build:
-        description: "Also build the signed Google Play bundle (.aab) of Drivolt"
+        description: "Also build the signed Google Play bundles (.aab) of the student and staff apps"
         type: boolean
         required: false
         default: false
@@ -34,7 +34,7 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v5
       # The Ubuntu runner already has the Android SDK (ANDROID_HOME); Gradle fetches missing platforms.
-      - name: Build test APKs (Drivolt, student, instructor, school)
+      - name: Build test APKs (student, instructor, school)
         working-directory: android
         env:
           SERVER_URL: ${{ inputs.server_url || vars.DRIVEDESK_SERVER_URL }}
@@ -42,7 +42,7 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon assembleDebug -PserverUrl="$SERVER_URL" -PversionCode="${{ github.run_number }}"
           mkdir -p ../apk
-          for app in drivolt student instructor school; do
+          for app in student instructor school; do
             cp app/build/outputs/apk/$app/debug/app-$app-debug.apk ../apk/drivolt-$app-test.apk
           done
           ls -l ../apk
@@ -76,9 +76,9 @@ jobs:
           target: google_apis
           disable-animations: true
           script: |
-            set -e; for app in drivolt student instructor school; do if [ $app = drivolt ]; then pkg=com.drivolt.app.test; else pkg=com.drivolt.$app.test; fi; adb install -r apk/drivolt-$app-test.apk; adb logcat -c; adb shell am start -W -n $pkg/nl.drivedesk.app.MainActivity; found=; for i in $(seq 1 15); do sleep 3; if adb logcat -d | grep -q "FATAL EXCEPTION"; then adb logcat -d | grep -A20 "FATAL EXCEPTION"; exit 1; fi; if adb logcat -d -s DriveDesk:I | grep -q "server address dialog shown"; then found=1; break; fi; done; [ -n "$found" ] || { echo "setup screen missing for $app after 45s"; adb logcat -d | tail -50; exit 1; }; adb shell pidof $pkg; echo "$app OK"; done
+            set -e; for app in student instructor school; do pkg=com.drivolt.$app.test; adb install -r apk/drivolt-$app-test.apk; adb logcat -c; adb shell am start -W -n $pkg/nl.drivedesk.app.MainActivity; found=; for i in $(seq 1 15); do sleep 3; if adb logcat -d | grep -q "FATAL EXCEPTION"; then adb logcat -d | grep -A20 "FATAL EXCEPTION"; exit 1; fi; if adb logcat -d -s DriveDesk:I | grep -q "server address dialog shown"; then found=1; break; fi; done; [ -n "$found" ] || { echo "setup screen missing for $app after 45s"; adb logcat -d | tail -50; exit 1; }; adb shell pidof $pkg; echo "$app OK"; done
 
-  # Google Play upload: a signed Android App Bundle of the Drivolt app. Runs only when
+  # Google Play upload: signed Android App Bundles of the student app and the staff app. Runs only when
   # started by hand with "store_build" ticked. Needs these repository secrets (see
   # docs/store/RELEASE.md): ANDROID_UPLOAD_KEYSTORE_BASE64, ANDROID_UPLOAD_KEYSTORE_PASSWORD,
   # ANDROID_UPLOAD_KEY_ALIAS, ANDROID_UPLOAD_KEY_PASSWORD. The bundle is then uploaded in
@@ -113,13 +113,15 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 -d > "$DRIVEDESK_KEYSTORE_FILE"
           chmod +x gradlew
           # versionCode must grow with every upload; the run number does that.
-          ./gradlew --no-daemon bundleDrivoltRelease -PserverUrl="$SERVER_URL" \
+          ./gradlew --no-daemon bundleStudentRelease bundleInstructorRelease -PserverUrl="$SERVER_URL" \
             -PversionCode="$((100 + ${{ github.run_number }}))" -PversionName="${{ inputs.version_name }}"
           rm -f "$DRIVEDESK_KEYSTORE_FILE"
-          mkdir -p ../store && cp app/build/outputs/bundle/drivoltRelease/app-drivolt-release.aab ../store/drivolt-${{ inputs.version_name }}.aab
+          mkdir -p ../store
+          cp app/build/outputs/bundle/studentRelease/app-student-release.aab ../store/drivolt-student-${{ inputs.version_name }}.aab
+          cp app/build/outputs/bundle/instructorRelease/app-instructor-release.aab ../store/drivolt-staff-${{ inputs.version_name }}.aab
           ls -l ../store
       - uses: actions/upload-artifact@v4
         with:
-          name: drivolt-google-play-bundle
+          name: drivolt-google-play-bundles
           path: store/*.aab
           retention-days: 90

@@ -4,7 +4,6 @@ Three Android apps, built from one small project in `android/`:
 
 | App | Package | Opens |
 |---|---|---|
-| Drivolt (store app) | `com.drivolt.app` | `/` (server picks the role's home) |
 | Drivolt Student | `com.drivolt.student` | `/student` |
 | Drivolt Instructor | `com.drivolt.instructor` | `/instructor` |
 | Drivolt School | `com.drivolt.school` | `/admin` |
@@ -61,4 +60,4 @@ upload key. The release build signs only from environment variables
 The package names above can't change once an app is published.
 
 
-Store publishing (one app, Drivolt): see [docs/store/RELEASE.md](store/RELEASE.md).
+Store publishing (student app + staff app): see [docs/store/RELEASE.md](store/RELEASE.md).
