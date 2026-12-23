@@ -4,9 +4,10 @@ Same three apps as Android (see `docs/ANDROID.md`), built from `ios/`:
 
 | App | Bundle ID | Opens |
 |---|---|---|
-| Rijvo Student | `nl.drivedesk.student` | `/student` |
-| Rijvo Instructor | `nl.drivedesk.instructor` | `/instructor` |
-| Rijvo School | `nl.drivedesk.school` | `/admin` |
+| Drivolt (store app) | `com.drivolt.app` | `/` (server picks the role's home) |
+| Rijvo Student | `com.drivolt.student` | `/student` |
+| Rijvo Instructor | `com.drivolt.instructor` | `/instructor` |
+| Rijvo School | `com.drivolt.school` | `/admin` |
 
 A Swift `WKWebView` shell around the web app (no third-party code). The Xcode
 project is generated from `ios/project.yml` with XcodeGen, so there is no
@@ -48,3 +49,6 @@ Share, then "Add to Home Screen". It gets the Rijvo icon and opens full screen.
    notifications for lesson reminders, and a privacy policy URL.
 
 Bundle IDs can't change once an app is published.
+
+
+Store publishing (one app, Drivolt): see [docs/store/RELEASE.md](store/RELEASE.md).

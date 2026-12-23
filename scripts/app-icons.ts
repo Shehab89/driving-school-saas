@@ -12,6 +12,8 @@ import { chromium } from "playwright";
 import { BRAND, R_PATH } from "../src/lib/brand";
 
 const apps = {
+  // The store app (Google Play / App Store).
+  drivolt: { tile: BRAND.asphalt, road: BRAND.paper, lane: BRAND.amber },
   student: { tile: BRAND.amber, road: BRAND.asphalt, lane: BRAND.paper },
   instructor: { tile: BRAND.asphalt, road: BRAND.paper, lane: BRAND.amber },
   school: { tile: BRAND.paper, road: BRAND.asphalt, lane: BRAND.amber },

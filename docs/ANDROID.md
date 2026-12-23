@@ -4,9 +4,10 @@ Three Android apps, built from one small project in `android/`:
 
 | App | Package | Opens |
 |---|---|---|
-| Rijvo Student | `nl.drivedesk.student` | `/student` |
-| Rijvo Instructor | `nl.drivedesk.instructor` | `/instructor` |
-| Rijvo School | `nl.drivedesk.school` | `/admin` |
+| Drivolt (store app) | `com.drivolt.app` | `/` (server picks the role's home) |
+| Rijvo Student | `com.drivolt.student` | `/student` |
+| Rijvo Instructor | `com.drivolt.instructor` | `/instructor` |
+| Rijvo School | `com.drivolt.school` | `/admin` |
 
 Each app is a full-screen view of the Rijvo web app on the school's server
 (a WebView shell, no app logic of its own), so every feature and fix in the web
@@ -58,3 +59,6 @@ upload key. The release build signs only from environment variables
 `DRIVEDESK_KEY_PASSWORD`), never from files in git. Build with
 `./gradlew bundleRelease -PserverUrl=https://<live server> -PversionCode=<n>`.
 The package names above can't change once an app is published.
+
+
+Store publishing (one app, Drivolt): see [docs/store/RELEASE.md](store/RELEASE.md).

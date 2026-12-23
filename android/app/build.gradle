@@ -8,6 +8,14 @@ def serverUrl = (findProperty("serverUrl") ?: "").toString().trim().replaceAll('
 // Release signing comes only from environment variables (CI secrets), never from files in git.
 def releaseKeystore = System.getenv("DRIVEDESK_KEYSTORE_FILE")
 
+// A store build must open the live server straight away: reviewers and users never type an address.
+gradle.taskGraph.whenReady { graph ->
+    if (graph.allTasks.any { it.name.toLowerCase().contains("release") }) {
+        if (!serverUrl.startsWith("https://")) throw new GradleException("Release builds need -PserverUrl=https://<live server>")
+        if (!releaseKeystore) throw new GradleException("Release builds need the upload key (DRIVEDESK_KEYSTORE_FILE and friends)")
+    }
+}
+
 android {
     namespace "nl.drivedesk.app"
     compileSdk 36
@@ -22,9 +30,20 @@ android {
 
     flavorDimensions "app"
     productFlavors {
+        // The one app published on Google Play: students, instructors and school owners
+        // sign in and land on their own screens (the server sends each role to its home page).
+        drivolt {
+            dimension "app"
+            applicationId "com.drivolt.app"
+            buildConfigField "String", "START_PATH", "\"/\""
+            resValue "string", "app_name", "Drivolt"
+            resValue "color", "brand_tile", "#16181D"
+            resValue "color", "brand_bar", "#16181D"
+        }
+        // Single-role apps (direct APK installs). Not published in the stores.
         student {
             dimension "app"
-            applicationId "nl.drivedesk.student"
+            applicationId "com.drivolt.student"
             buildConfigField "String", "START_PATH", "\"/student\""
             resValue "string", "app_name", "Rijvo Student"
             resValue "color", "brand_tile", "#F5B000"
@@ -32,7 +51,7 @@ android {
         }
         instructor {
             dimension "app"
-            applicationId "nl.drivedesk.instructor"
+            applicationId "com.drivolt.instructor"
             buildConfigField "String", "START_PATH", "\"/instructor\""
             resValue "string", "app_name", "Rijvo Instructor"
             resValue "color", "brand_tile", "#16181D"
@@ -40,7 +59,7 @@ android {
         }
         school {
             dimension "app"
-            applicationId "nl.drivedesk.school"
+            applicationId "com.drivolt.school"
             buildConfigField "String", "START_PATH", "\"/admin\""
             resValue "string", "app_name", "Rijvo School"
             resValue "color", "brand_tile", "#F6F7F8"

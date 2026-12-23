@@ -1,9 +1,10 @@
 # Xcode project definition. Generate the .xcodeproj with XcodeGen:
 #   brew install xcodegen && cd ios && xcodegen
-# Three apps share one code base; each opens its own start page.
+# One store app (Drivolt) plus three single-role test apps share one code base;
+# each opens its own start page.
 name: DriveDesk
 options:
-  bundleIdPrefix: nl.drivedesk
+  bundleIdPrefix: com.drivolt
   deploymentTarget:
     iOS: "15.0"
 settings:
@@ -49,6 +50,20 @@ targetTemplates:
       base:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
 targets:
+  # The one app published on the App Store: everyone signs in and the server sends each
+  # role (student, instructor, school owner) to its own screens.
+  Drivolt:
+    templates: [DriveDeskApp]
+    templateAttributes:
+      display_name: Drivolt
+      start_path: /
+    sources: [DriveDesk/Assets-drivolt.xcassets]
+    scheme: {}   # shared scheme, used by the TestFlight workflow
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.drivolt.app
+        PRODUCT_NAME: Drivolt
+  # Single-role apps (test builds only, not published).
   DriveDeskStudent:
     templates: [DriveDeskApp]
     templateAttributes:
@@ -57,7 +72,7 @@ targets:
     sources: [DriveDesk/Assets-student.xcassets]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: nl.drivedesk.student
+        PRODUCT_BUNDLE_IDENTIFIER: com.drivolt.student
         PRODUCT_NAME: DriveDesk Student
   DriveDeskInstructor:
     templates: [DriveDeskApp]
@@ -67,7 +82,7 @@ targets:
     sources: [DriveDesk/Assets-instructor.xcassets]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: nl.drivedesk.instructor
+        PRODUCT_BUNDLE_IDENTIFIER: com.drivolt.instructor
         PRODUCT_NAME: DriveDesk Instructor
   DriveDeskSchool:
     templates: [DriveDeskApp]
@@ -77,5 +92,5 @@ targets:
     sources: [DriveDesk/Assets-school.xcassets]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: nl.drivedesk.school
+        PRODUCT_BUNDLE_IDENTIFIER: com.drivolt.school
         PRODUCT_NAME: DriveDesk School
