@@ -87,13 +87,15 @@ test.beforeAll(async () => {
   };
   const bStu = await one(`SELECT id, last_name FROM students WHERE id = $1`, [bStudent.id]);
   // School B's seed has only past lessons; give it one upcoming lesson to attack from.
+  // (Taken from the instructor, not from a past lesson of this student: the seed skips
+  // weekend dates, so on some days this student has no past lesson at all.)
   await sql(
     `INSERT INTO lessons (school_id, student_id, instructor_id, start_time, end_time, lesson_number, price_cents, currency)
-     SELECT school_id, student_id, instructor_id, date_trunc('hour', now()) + interval '10 days', date_trunc('hour', now()) + interval '10 days 1 hour', 99, price_cents, currency
-       FROM lessons WHERE school_id = $1 AND student_id = $2 LIMIT 1
+     SELECT $1, $2, i.id, date_trunc('hour', now()) + interval '10 days', date_trunc('hour', now()) + interval '10 days 1 hour', 99, 5000, 'EUR'
+       FROM instructors i WHERE i.school_id = $1 ORDER BY i.created_at LIMIT 1
      ON CONFLICT DO NOTHING`,
     [b, bStudent.id],
-  ).catch(() => undefined);
+  );
   B = {
     school: b,
     studentId: bStu.id!,

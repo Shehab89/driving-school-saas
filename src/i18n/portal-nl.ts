@@ -336,6 +336,7 @@ const nl: Record<string, string> = {
   "Per lesson": "Per les",
   "Person": "Persoon",
   "Personal data erased": "Persoonsgegevens gewist",
+  "This student asked on {date} to delete their account. Cancel or finish their planned lessons and settle open payments; the account is then erased automatically the next night.": "Deze leerling heeft op {date} gevraagd het account te verwijderen. Annuleer of rond de geplande lessen af en reken open betalingen af; het account wordt daarna de volgende nacht automatisch gewist.",
   "Personal data was erased on {date}. Invoices and payments are kept for the legal retention period.": "Persoonsgegevens zijn gewist op {date}. Facturen en betalingen blijven bewaard zolang de wet dat vraagt.",
   "Phone": "Telefoon",
   "Phone number ID": "Telefoonnummer-ID",

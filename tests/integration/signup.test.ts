@@ -37,14 +37,14 @@ describe("public self-signup (/join)", () => {
     await withTenant(f.schoolId, (tx) => tx.query(`UPDATE school_settings SET student_self_booking = true`));
   });
 
-  it("the bare /join link lets the student pick among schools taking sign-ups", async () => {
+  it("the bare /join link asks for the school ID without listing the schools", async () => {
     await withTenant(f.schoolId, (tx) => tx.query(`UPDATE school_settings SET student_self_booking = true`));
     const other = await createFixture();
     await withTenant(other.schoolId, (tx) => tx.query(`UPDATE school_settings SET student_self_booking = true`));
     const r = await findSchoolForSignup();
     expect(r.ok).toBe(false);
-    if (r.ok || r.reason !== "choose") throw new Error("expected a school choice");
-    expect(r.schools.map((s) => s.slug)).toContain(slug);
+    expect(r).toEqual({ ok: false, reason: "choose" });
+    expect(JSON.stringify(r)).not.toContain(slug);
     await withTenant(other.schoolId, (tx) => tx.query(`UPDATE school_settings SET student_self_booking = false`));
   });
 

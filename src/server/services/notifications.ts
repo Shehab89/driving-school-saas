@@ -27,7 +27,8 @@ export type NotificationType =
   | "invoice_sent"
   | "lesson_starting_soon"
   | "instructor_lesson_soon"
-  | "invoice_copy";
+  | "invoice_copy"
+  | "account_deletion";
 
 /** E-mails that issue an invoice to a student; the school gets one PDF copy of each invoice (see invoiceCopy). */
 const INVOICE_ISSUING_TYPES: NotificationType[] = ["lesson_completed_payment_request", "booking_payment_request", "package_payment_request", "invoice_sent", "payment_succeeded"];

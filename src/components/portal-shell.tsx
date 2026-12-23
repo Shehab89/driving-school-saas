@@ -9,7 +9,7 @@ import { CommandButton, CommandPalette, type Command } from "./command-palette";
 
 type Group = { title: string; items: NavItem[] };
 
-function navFor(role: Role, pt: PortalTranslate, extra: NavItem[]): Group[] {
+function navFor(role: Role, pt: PortalTranslate, extra: NavItem[], whatsapp: boolean): Group[] {
   if (role === "saas_admin") {
     return [{ title: "", items: [
       { href: "/platform", label: pt("Schools"), icon: "schools" },
@@ -25,7 +25,8 @@ function navFor(role: Role, pt: PortalTranslate, extra: NavItem[]): Group[] {
       { href: "/admin/students", label: pt("Students"), icon: "students" },
       { href: "/admin/payments", label: pt("Payments"), icon: "payments" },
       { href: "/admin/exams", label: pt("CBR exams"), icon: "exams" },
-      { href: "/admin/whatsapp", label: pt("WhatsApp"), icon: "whatsapp" },
+      // WhatsApp is optional: the inbox only appears once the school set it up (Settings) or has chats.
+      ...(whatsapp ? [{ href: "/admin/whatsapp", label: pt("WhatsApp"), icon: "whatsapp" }] : []),
       { href: "/admin/messages", label: pt("Message students"), icon: "messages" },
       ...extra,
     ] },
@@ -58,7 +59,7 @@ export async function Shell({ role, title, children, extraNav = [], solo = false
   const { locale, t } = await getI18n();
   const pt = portalTranslator(locale);
   const extra = extraNav.map(([href, label]) => ({ href, label: pt(label), icon: "mycalendar" }));
-  const groups = navFor(role, pt, extra);
+  const groups = navFor(role, pt, extra, brand?.whatsapp !== false);
   const canBook = can(role, "lessons:write_all");
   const subtitle = role === "saas_admin" ? pt("Platform admin") : solo ? t("apps.mySchool") : pt("School portal");
   // A one-person school keeps the bottom bar of its phone app ("My school") on these screens too.

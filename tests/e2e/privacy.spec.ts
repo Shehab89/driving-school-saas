@@ -83,3 +83,50 @@ test("platform admin: a closed school's data is downloaded and then deleted for 
   expect(await sql(`SELECT 1 FROM schools WHERE id = $1`, [id])).toHaveLength(0);
   expect(await sql(`SELECT 1 FROM school_deletions WHERE school_id = $1`, [id])).toHaveLength(1);
 });
+
+test("account deletion page is public in every language (store 'delete account' link)", async ({ page, context }) => {
+  for (const [lang, heading] of [["en", "Delete your account"], ["nl", "Je account verwijderen"], ["ar", "حذف حسابك"]] as const) {
+    await context.addCookies([{ name: "lang", value: lang, url: "http://localhost:3300" }]);
+    const r = await page.goto("/account-deletion");
+    expect(r?.status()).toBe(200);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
+  }
+});
+
+test("a student deletes their own account in the app and can no longer sign in", async ({ page, context }) => {
+  await context.addCookies([{ name: "lang", value: "en", url: "http://localhost:3300" }]);
+  const email = `leaving-${Date.now().toString(36)}@abc.test`;
+  const [school] = await sql<{ id: string; hash: string }>(
+    `SELECT s.id, u.password_hash AS hash FROM schools s JOIN users u ON u.email = 'priya@abc.test' WHERE s.slug = 'abc-driving'`,
+  );
+  const [u] = await sql<{ id: string }>(
+    `INSERT INTO users (school_id, role, email, password_hash, status, locale) VALUES ($1,'student',$2,$3,'active','en') RETURNING id`,
+    [school!.id, email, school!.hash],
+  );
+  await sql(
+    `INSERT INTO students (school_id, user_id, first_name, last_name, email, phone, student_number)
+     VALUES ($1, $2, 'Lena', 'Leaving', $3, '+31611112222', 'DEL-' || floor(random() * 1e6)::text)`,
+    [school!.id, u!.id, email],
+  );
+  await login(page, email, "student");
+  await page.goto("/student/profile");
+  const box = page.locator("#delete-account");
+  await expect(box.getByRole("heading", { name: "Delete my account" })).toBeVisible();
+  await box.getByLabel("Your password, to confirm").fill("wrong password!!");
+  await box.getByLabel("I understand that this cannot be undone").check();
+  await box.getByRole("button", { name: "Delete my account" }).click();
+  await expect(page.locator(".flash.error")).toContainText("password");
+
+  await box.getByLabel("Your password, to confirm").fill("demo-password-123");
+  await box.getByLabel("I understand that this cannot be undone").check();
+  await box.getByRole("button", { name: "Delete my account" }).click();
+  await expect(page).toHaveURL(/\/account-deletion\?done=1/);
+  await expect(page.locator("main")).toContainText("Your account has been deleted");
+  const [s] = await sql<{ erased_at: Date | null; email: string | null }>(`SELECT erased_at, email FROM students WHERE user_id IS NULL AND student_number LIKE 'DEL-%' ORDER BY erased_at DESC NULLS LAST LIMIT 1`);
+  expect(s!.erased_at).not.toBeNull();
+  expect(s!.email).toBeNull();
+  // The session is gone and the old password no longer works.
+  expect(new URL((await page.goto("/student"))!.url()).pathname).toMatch(/^\/login/);
+  await login(page, email, "student");
+  expect(new URL(page.url()).pathname).toMatch(/^\/login/);
+});
