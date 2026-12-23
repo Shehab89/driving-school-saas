@@ -35,9 +35,11 @@ export type SignupSchool = { id: string; slug: string; name: string; timezone: s
 
 export async function findSchoolForSignup(
   slug?: string,
-): Promise<{ ok: true; school: SignupSchool } | { ok: false; reason: "not_found" | "not_accepting" } | { ok: false; reason: "choose"; schools: { slug: string; name: string }[] }> {
+): Promise<{ ok: true; school: SignupSchool } | { ok: false; reason: "not_found" | "not_accepting" | "choose" }> {
   if (!slug) {
-    // Bare /join: straight in when there is one school taking sign-ups, otherwise let the student pick.
+    // Bare /join: straight in when there is one school taking sign-ups. With more, the student
+    // types the school ID from their school's link; the list of schools is never shown, so a
+    // stranger can't see which schools use the service or sign up at a random one.
     const open = await withPlatform((tx) =>
       many<{ slug: string; name: string }>(
         tx,
@@ -46,7 +48,7 @@ export async function findSchoolForSignup(
       ),
     );
     if (open.length === 0) return { ok: false, reason: "not_accepting" };
-    if (open.length > 1) return { ok: false, reason: "choose", schools: open };
+    if (open.length > 1) return { ok: false, reason: "choose" };
     slug = open[0]!.slug;
   }
   const school = await withPlatform((tx) =>

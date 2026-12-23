@@ -7,12 +7,15 @@
  * billed name, which Dutch tax law requires (see migration 010).
  */
 import { publicPlace } from "@/lib/travel";
+import { env } from "@/lib/env";
+import { verifyPassword } from "@/lib/crypto";
 import { many, one, withPlatform, withTenant, type Tx } from "@/lib/db";
 import { ForbiddenError, NotFoundError, PolicyError } from "@/lib/errors";
 import { can } from "@/lib/rbac";
 import { log } from "@/lib/log";
 import type { Principal } from "../principal";
 import { audit } from "./audit";
+import { enqueueNotification } from "./notifications";
 
 /** Everything the school holds about one student, as plain JSON. */
 export async function exportStudentData(tx: Tx, p: Principal, studentId: string) {
@@ -139,20 +142,95 @@ export async function eraseStudent(tx: Tx, p: Principal, studentId: string, reas
   return { alreadyErased: false };
 }
 
+/** What still stops a student's data from being erased right now. */
+async function openItems(tx: Tx, studentId: string) {
+  return (await one<{ upcoming: number; open_payments: number }>(
+    tx,
+    `SELECT (SELECT count(*)::int FROM lessons WHERE student_id = $1 AND status IN ('scheduled','confirmed','in_progress') AND end_time > now()) AS upcoming,
+            (SELECT count(*)::int FROM payments WHERE student_id = $1 AND status IN ('pending','overdue','failed','disputed')) AS open_payments`,
+    [studentId],
+  ))!;
+}
+
+/** The school's own inbox: its e-mail address, else the first active owner's. */
+async function schoolInbox(tx: Tx) {
+  const r = await one<{ to: string | null }>(
+    tx,
+    `SELECT COALESCE(nullif(sc.email::text, ''),
+              (SELECT u.email::text FROM users u WHERE u.role = 'school_owner' AND u.status = 'active' ORDER BY u.created_at LIMIT 1)) AS to
+       FROM schools sc WHERE sc.id = app_current_school_id()`,
+  );
+  return r?.to ?? null;
+}
+
+export type OwnDeletionResult = { erased: true } | { erased: false; upcoming: number; openPayments: number };
+
+/**
+ * A student deletes their own account from the student app (Apple App Store
+ * guideline 5.1.1(v), Google Play account-deletion policy, GDPR art. 17).
+ * The password is asked again so a borrowed, signed-in phone can't do it.
+ *  - Nothing open: the personal data is erased at once (same as the school's erasure).
+ *  - Lessons planned or money open: the request is recorded and the school is
+ *    told; the nightly job erases the account once nothing is open any more.
+ * The school gets an e-mail either way.
+ */
+export async function deleteOwnStudentAccount(tx: Tx, p: Principal, password: string): Promise<OwnDeletionResult> {
+  if (p.type !== "user" || p.actor.role !== "student" || !p.actor.studentId) throw new ForbiddenError();
+  const studentId = p.actor.studentId;
+  const user = await one<{ password_hash: string | null }>(tx, `SELECT password_hash FROM users WHERE id = $1 AND status = 'active'`, [p.actor.userId]);
+  if (!user || !(await verifyPassword(password, user.password_hash))) throw new PolicyError("Your password is not correct.", "wrong_password");
+  const s = (await one<{ first_name: string; last_name: string; student_number: string; deletion_requested_at: Date | null }>(
+    tx,
+    `SELECT first_name, last_name, student_number, deletion_requested_at FROM students WHERE id = $1 FOR UPDATE`,
+    [studentId],
+  ))!;
+  const open = await openItems(tx, studentId);
+  const to = await schoolInbox(tx);
+  const base = { student_name: `${s.first_name} ${s.last_name}`.trim(), student_number: s.student_number };
+  if (open.upcoming === 0 && open.open_payments === 0) {
+    await eraseStudent(tx, { type: "system", schoolId: p.schoolId }, studentId, "Deleted by the student in the app");
+    await enqueueNotification(tx, { schoolId: p.schoolId, type: "account_deletion", to, payload: { ...base, erased: true }, dedupeKey: `account_deletion:${studentId}:erased` });
+    return { erased: true };
+  }
+  if (!s.deletion_requested_at) {
+    await tx.query(`UPDATE students SET deletion_requested_at = now() WHERE id = $1`, [studentId]);
+    await audit(tx, p, "student.deletion_requested", "student", studentId, { upcoming: open.upcoming, open_payments: open.open_payments });
+    await enqueueNotification(tx, {
+      schoolId: p.schoolId,
+      type: "account_deletion",
+      to,
+      payload: { ...base, erased: false, upcoming: open.upcoming, open_payments: open.open_payments, url: `${env.appUrl}/students/${studentId}` },
+      dedupeKey: `account_deletion:${studentId}:requested`,
+    });
+  }
+  return { erased: false, upcoming: open.upcoming, openPayments: open.open_payments };
+}
+
+/** The student changed their mind before the erasure ran. */
+export async function withdrawOwnDeletionRequest(tx: Tx, p: Principal) {
+  if (p.type !== "user" || p.actor.role !== "student" || !p.actor.studentId) throw new ForbiddenError();
+  const r = await tx.query(`UPDATE students SET deletion_requested_at = NULL WHERE id = $1 AND deletion_requested_at IS NOT NULL AND erased_at IS NULL`, [p.actor.studentId]);
+  if (r.rowCount) await audit(tx, p, "student.deletion_withdrawn", "student", p.actor.studentId, {});
+}
+
 /**
  * Nightly storage-limitation job:
- *  - erase students archived longer than the school's retention period
+ *  - erase students archived longer than the school's retention period, and
+ *    students who deleted their account in the app once nothing is open any more
  *    (skipped while they still have open payments);
  *  - delete sent-message records after 13 months and WhatsApp chats after 24 months;
  *  - delete used or expired activation/reset links after 30 days.
  */
 export async function applyRetention() {
   const due = await withPlatform((tx) =>
-    many<{ id: string; school_id: string }>(
+    many<{ id: string; school_id: string; requested: boolean }>(
       tx,
-      `SELECT s.id, s.school_id FROM students s JOIN school_settings ss ON ss.school_id = s.school_id
-        WHERE s.status = 'archived' AND s.erased_at IS NULL AND ss.retention_months IS NOT NULL
-          AND s.archived_at < now() - make_interval(months => ss.retention_months)
+      `SELECT s.id, s.school_id, s.deletion_requested_at IS NOT NULL AS requested FROM students s JOIN school_settings ss ON ss.school_id = s.school_id
+        WHERE s.erased_at IS NULL
+          AND ((s.status = 'archived' AND ss.retention_months IS NOT NULL AND s.archived_at < now() - make_interval(months => ss.retention_months))
+               -- the student deleted their account in the app while something was still open
+               OR (s.deletion_requested_at IS NOT NULL
+                   AND NOT EXISTS (SELECT 1 FROM lessons l WHERE l.student_id = s.id AND l.status IN ('scheduled','confirmed','in_progress') AND l.end_time > now())))
           AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.student_id = s.id AND p.status IN ('pending','overdue','failed','disputed'))
         LIMIT 200`,
     ),
@@ -160,7 +238,7 @@ export async function applyRetention() {
   let erased = 0;
   for (const s of due) {
     try {
-      await withTenant(s.school_id, (tx) => eraseStudent(tx, { type: "system", schoolId: s.school_id }, s.id, ""));
+      await withTenant(s.school_id, (tx) => eraseStudent(tx, { type: "system", schoolId: s.school_id }, s.id, s.requested ? "Deleted by the student in the app" : ""));
       erased++;
     } catch (err) {
       log.warn("retention.erase_skipped", { studentId: s.id, err: err instanceof Error ? err.message : String(err) });

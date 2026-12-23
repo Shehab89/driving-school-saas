@@ -336,6 +336,7 @@ const ar: Record<string, string> = {
   "Per lesson": "للدرس الواحد",
   "Person": "الشخص",
   "Personal data erased": "تم مسح البيانات الشخصية",
+  "This student asked on {date} to delete their account. Cancel or finish their planned lessons and settle open payments; the account is then erased automatically the next night.": "طلب هذا الطالب في {date} حذف حسابه. ألغِ دروسه المخططة أو أكملها وسوِّ الدفعات المفتوحة؛ بعدها يُمسح الحساب تلقائياً في الليلة التالية.",
   "Personal data was erased on {date}. Invoices and payments are kept for the legal retention period.": "تم مسح البيانات الشخصية في {date}. تُحفظ الفواتير والمدفوعات طوال مدة الحفظ القانونية.",
   "Phone": "الهاتف",
   "Phone number ID": "معرّف رقم الهاتف",

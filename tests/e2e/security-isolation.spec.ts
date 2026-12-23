@@ -95,7 +95,7 @@ test.beforeAll(async () => {
        FROM students s WHERE s.school_id = $1 AND s.id = $2
      ON CONFLICT DO NOTHING`,
     [b, bStudent.id],
-  ).catch(() => undefined);
+  );
   B = {
     school: b,
     studentId: bStu.id!,

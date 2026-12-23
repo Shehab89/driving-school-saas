@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { flashUrl } from "@/lib/flash";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
@@ -24,6 +23,8 @@ import { bool, num, optStr, str } from "@/server/web";
  */
 export async function JoinPage({ slug, searchParams }: { slug?: string; searchParams: SearchParams }) {
   const q = await sp(searchParams);
+  // Bare /join with a typed school ID (see the "choose" form below).
+  if (!slug && typeof q.school === "string" && /^[a-z0-9-]{3,63}$/.test(q.school.trim().toLowerCase())) redirect(`/join/${q.school.trim().toLowerCase()}`);
   const { t, f, locale } = await getI18n();
   const result = await findSchoolForSignup(slug);
 
@@ -89,14 +90,13 @@ export async function JoinPage({ slug, searchParams }: { slug?: string; searchPa
         <>
           <h1>{t("join.heading")}</h1>
           <p className="muted">{t("join.chooseSchool")}</p>
-          <div style={{ display: "grid", gap: 8 }}>
-            {result.schools.map((sc) => (
-              <Link key={sc.slug} href={`/join/${sc.slug}`} className="card spread" style={{ display: "flex", color: "inherit", textDecoration: "none", margin: 0 }}>
-                <strong>{sc.name}</strong>
-                <span aria-hidden className="flip">›</span>
-              </Link>
-            ))}
-          </div>
+          <form method="get" action="/join" className="card" style={{ display: "grid", gap: 12 }}>
+            <div className="field">
+              <label htmlFor="school">{t("auth.schoolId")}</label>
+              <input id="school" name="school" dir="ltr" required pattern="[a-z0-9-]{3,63}" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
+            </div>
+            <button className="primary" type="submit">{t("join.continue")}</button>
+          </form>
         </>
       ) : !result.ok ? (
         <div className="card"><p>{result.reason === "not_found" ? t("join.notFound") : t("join.notAccepting")}</p></div>

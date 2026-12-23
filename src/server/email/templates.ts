@@ -207,6 +207,20 @@ export function renderEmail(
       return r(`Copy of invoice ${String(payload.invoice_number ?? "")} – ${String(payload.student_name ?? "")}`, "Invoice copy for your records", [
         { kind: "p", text: `Invoice ${String(payload.invoice_number ?? "")} for ${String(payload.student_name ?? "")} was issued. Your copy is attached as a PDF. All invoices are also under Bookkeeping in the portal.` },
       ]);
+    case "account_deletion": {
+      const who = `${String(payload.student_name ?? "")} (${String(payload.student_number ?? "")})`;
+      return payload.erased
+        ? r(`${who} deleted their account`, "A student deleted their account", [
+            { kind: "p", text: `${who} deleted their account in the student app. Their personal data has been erased; lessons, invoices and payments stay without their name (invoices keep the billed name, as tax law requires).` },
+            { kind: "p", text: "You don't need to do anything." },
+          ])
+        : r(`${who} asked to delete their account`, "A student asked to delete their account", [
+            { kind: "p", text: `${who} asked in the student app to delete their account. It can't be erased yet because something is still open:` },
+            { kind: "kv", rows: [["Planned lessons", String(payload.upcoming ?? 0)], ["Open payments", String(payload.open_payments ?? 0)]] },
+            { kind: "p", text: "Cancel or finish the planned lessons and settle the open payments. The account is then erased automatically the next night. The law gives you one month to handle this request." },
+            ...(payload.url ? [{ kind: "button" as const, label: "Open the student", url: String(payload.url) }] : []),
+          ]);
+    }
     case "invoice_sent":
       return r(`Invoice ${String(payload.invoice_number ?? "")} – ${school.name}`, "Your invoice", [
         { kind: "p", text: `Hi ${name}, here is your invoice from ${school.name}.` },

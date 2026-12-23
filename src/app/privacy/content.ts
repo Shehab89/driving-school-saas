@@ -5,7 +5,7 @@
  */
 import type { Locale } from "@/i18n";
 
-export const VERSION = "2026-12-17";
+export const VERSION = "2026-12-23";
 
 export type Section = { id: string; title: string; body: Array<string | string[]> };
 export type PrivacyText = {
@@ -103,7 +103,7 @@ const en: PrivacyText = {
       id: "rights",
       title: "Your rights",
       body: [
-        "You may see, correct and download your data, have it erased, limit its use and object to it. In the student app you can download all your data yourself under Profile → Your data. For the other requests, ask your driving school.",
+        "You may see, correct and download your data, have it erased, limit its use and object to it. In the student app you can download all your data yourself under Profile → Your data, and delete your account under Profile → Delete my account (see /account-deletion). For the other requests, ask your driving school.",
         "Not satisfied with how your data is handled? You may complain to the Autoriteit Persoonsgegevens (autoriteitpersoonsgegevens.nl).",
       ],
     },
@@ -209,7 +209,7 @@ const nl: PrivacyText = {
       id: "rights",
       title: "Je rechten",
       body: [
-        "Je mag je gegevens inzien, laten verbeteren, downloaden, laten wissen, het gebruik laten beperken en bezwaar maken. In de leerlingen-app download je al je gegevens zelf onder Profiel → Jouw gegevens. Voor de andere verzoeken vraag je het je rijschool.",
+        "Je mag je gegevens inzien, laten verbeteren, downloaden, laten wissen, het gebruik laten beperken en bezwaar maken. In de leerlingen-app download je al je gegevens zelf onder Profiel → Jouw gegevens, en verwijder je je account onder Profiel → Mijn account verwijderen (zie /account-deletion). Voor de andere verzoeken vraag je het je rijschool.",
         "Ben je niet tevreden over hoe met je gegevens wordt omgegaan? Je mag een klacht indienen bij de Autoriteit Persoonsgegevens (autoriteitpersoonsgegevens.nl).",
       ],
     },
@@ -315,7 +315,7 @@ const ar: PrivacyText = {
       id: "rights",
       title: "حقوقك",
       body: [
-        "يحق لك الاطلاع على بياناتك وتصحيحها وتنزيلها وحذفها وتقييد استخدامها والاعتراض عليه. في تطبيق الطالب تنزّل كل بياناتك بنفسك من «الملف الشخصي ← بياناتك». ولبقية الطلبات تواصل مع مدرستك.",
+        "يحق لك الاطلاع على بياناتك وتصحيحها وتنزيلها وحذفها وتقييد استخدامها والاعتراض عليه. في تطبيق الطالب تنزّل كل بياناتك بنفسك من «الملف الشخصي ← بياناتك»، وتحذف حسابك من «الملف الشخصي ← حذف حسابي» (انظر ‎/account-deletion). ولبقية الطلبات تواصل مع مدرستك.",
         "إن لم تكن راضياً عن طريقة التعامل مع بياناتك فيحق لك تقديم شكوى إلى Autoriteit Persoonsgegevens (autoriteitpersoonsgegevens.nl).",
       ],
     },

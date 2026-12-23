@@ -7,6 +7,8 @@ export interface SchoolBrandView {
   color: string | null;
   /** /api/school-logo/<id>?v=… */
   logo: string | null;
+  /** The school set up WhatsApp (or has chats); otherwise the portal hides the WhatsApp inbox. */
+  whatsapp?: boolean;
 }
 
 /**
