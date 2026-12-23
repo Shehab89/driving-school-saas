@@ -25,7 +25,7 @@ import { log } from "@/lib/log";
 import { env } from "@/lib/env";
 
 const MAX_ATTEMPTS = 5;
-const PLATFORM_BRAND: SchoolBrand = { name: "DriveDesk", timezone: "Europe/Amsterdam", currency: "EUR", locale: "en", email: null, phone: null, address: null };
+const PLATFORM_BRAND: SchoolBrand = { name: "Drivolt", timezone: "Europe/Amsterdam", currency: "EUR", locale: "en", email: null, phone: null, address: null };
 /** Payload keys that must not stay in the database after sending. */
 const SECRET_KEYS = ["activation_url", "reset_url", "code"];
 

@@ -39,21 +39,35 @@ export default async function StudentsPage({ searchParams }: { searchParams: Sea
   const actor = await requireSchoolPage("students:read_all");
   const search = q.q ?? "";
   const page = pageParam(q.page);
+  // Quick filters: the lists a school actually works through.
+  const SHOWS = ["new", "owes", "unplanned"] as const;
+  const show = (SHOWS as readonly string[]).includes(q.show ?? "") ? (q.show as (typeof SHOWS)[number]) : "";
   const { school, t, f, pt, locale } = await schoolI18n(actor.schoolId);
-  const { students, instructors } = await withTenant(actor.schoolId, async (tx) => ({
+  const { students, instructors, counts } = await withTenant(actor.schoolId, async (tx) => ({
     students: await many<{ id: string; student_number: string; name: string; email: string | null; phone: string | null; status: string; level: string | null; level_confirmed: boolean; next_lesson: Date | null; open_cents: number }>(
       tx,
-      `SELECT s.id, s.student_number, s.first_name || ' ' || s.last_name AS name, s.email, s.phone, s.status, ld.position::text AS level, s.level_confirmed,
-              (SELECT min(start_time) FROM lessons l WHERE l.student_id = s.id AND l.status IN ('scheduled','confirmed') AND l.start_time > now()) AS next_lesson,
-              (SELECT COALESCE(sum(amount_cents),0)::int FROM payments p WHERE p.student_id = s.id AND p.status IN ('pending','overdue','failed')) AS open_cents
-         FROM students s LEFT JOIN level_definitions ld ON ld.id = s.current_level_id
-        WHERE s.status <> 'archived' AND ($1 = '' OR s.first_name || ' ' || s.last_name ILIKE '%' || $1 || '%' OR s.email ILIKE '%' || $1 || '%' OR s.phone ILIKE '%' || $1 || '%' OR s.student_number ILIKE '%' || $1 || '%')
-        ORDER BY s.status = 'lead' DESC, s.last_name, s.first_name, s.id LIMIT $2 OFFSET $3`,
-      [search, PAGE_SIZE + 1, (page - 1) * PAGE_SIZE],
+      `SELECT * FROM (
+         SELECT s.id, s.student_number, s.first_name, s.last_name, s.first_name || ' ' || s.last_name AS name, s.email, s.phone, s.status, ld.position::text AS level, s.level_confirmed,
+                (SELECT min(start_time) FROM lessons l WHERE l.student_id = s.id AND l.status IN ('scheduled','confirmed') AND l.start_time > now()) AS next_lesson,
+                (SELECT COALESCE(sum(amount_cents),0)::int FROM payments p WHERE p.student_id = s.id AND p.status IN ('pending','overdue','failed')) AS open_cents
+           FROM students s LEFT JOIN level_definitions ld ON ld.id = s.current_level_id
+          WHERE s.status <> 'archived' AND ($1 = '' OR s.first_name || ' ' || s.last_name ILIKE '%' || $1 || '%' OR s.email ILIKE '%' || $1 || '%' OR s.phone ILIKE '%' || $1 || '%' OR s.student_number ILIKE '%' || $1 || '%')
+       ) x
+        WHERE $4 = '' OR ($4 = 'new' AND x.status = 'lead') OR ($4 = 'owes' AND x.open_cents > 0) OR ($4 = 'unplanned' AND x.status = 'active' AND x.next_lesson IS NULL)
+        ORDER BY x.status = 'lead' DESC, x.last_name, x.first_name, x.id LIMIT $2 OFFSET $3`,
+      [search, PAGE_SIZE + 1, (page - 1) * PAGE_SIZE, show],
     ),
+    counts: await many<{ all: number; new: number; owes: number; unplanned: number }>(
+      tx,
+      `SELECT count(*)::int AS all,
+              count(*) FILTER (WHERE s.status = 'lead')::int AS new,
+              count(*) FILTER (WHERE EXISTS (SELECT 1 FROM payments p WHERE p.student_id = s.id AND p.status IN ('pending','overdue','failed')))::int AS owes,
+              count(*) FILTER (WHERE s.status = 'active' AND NOT EXISTS (SELECT 1 FROM lessons l WHERE l.student_id = s.id AND l.status IN ('scheduled','confirmed') AND l.start_time > now()))::int AS unplanned
+         FROM students s WHERE s.status <> 'archived'`,
+    ).then((r) => r[0]!),
     instructors: await many<{ id: string; name: string }>(tx, `SELECT id, first_name || ' ' || last_name AS name FROM instructors WHERE status = 'active'`),
   }));
-  const adding = q.new === "1" || (students.length === 0 && !search);
+  const adding = q.new === "1" || (students.length === 0 && !search && !show);
   return (
     <>
       <div className="page-title">
@@ -72,9 +86,16 @@ export default async function StudentsPage({ searchParams }: { searchParams: Sea
         <button>{pt("Search")}</button>
         {search && <Link className="btn ghost" href="/admin/students">{pt("Clear")}</Link>}
       </form>
+      <nav className="chips list-chips" aria-label={pt("Show")} data-testid="student-filters">
+        {([["", pt("All"), counts.all], ["new", pt("New sign-ups"), counts.new], ["owes", pt("Owes money"), counts.owes], ["unplanned", pt("No lesson planned"), counts.unplanned]] as const).map(([key, label, n]) => (
+          <Link key={key || "all"} href={`/admin/students?${new URLSearchParams({ ...(search ? { q: search } : {}), ...(key ? { show: key } : {}) })}`} className={`chip${show === key ? " on" : ""}`} aria-current={show === key ? "true" : undefined}>
+            {label} <span className="chip-n num">{n}</span>
+          </Link>
+        ))}
+      </nav>
       <div className="card table-card">
         {students.length === 0 ? (
-          <p className="empty">{search ? pt("No students match “{q}”.", { q: search }) : pt("No students yet. Add your first student below.")}</p>
+          <p className="empty">{search ? pt("No students match “{q}”.", { q: search }) : show ? pt("Nobody here right now.") : pt("No students yet. Add your first student below.")}</p>
         ) : (
         <div className="table-wrap">
         <table className="stack-table">
@@ -95,7 +116,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Sea
         </div>
         )}
         <div style={{ padding: "0 18px 14px" }}>
-          <Pager pt={pt} page={page} hasNext={students.length > PAGE_SIZE} href={(n) => `/admin/students?${new URLSearchParams({ ...(search ? { q: search } : {}), page: String(n) })}`} />
+          <Pager pt={pt} page={page} hasNext={students.length > PAGE_SIZE} href={(n) => `/admin/students?${new URLSearchParams({ ...(search ? { q: search } : {}), ...(show ? { show } : {}), page: String(n) })}`} />
           <p className="small muted" style={{ margin: 0 }}>* {pt("Suggested by the WhatsApp assistant, not yet confirmed")}</p>
         </div>
       </div>

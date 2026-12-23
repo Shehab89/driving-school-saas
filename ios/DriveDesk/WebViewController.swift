@@ -88,7 +88,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     private func askServer(cancellable: Bool) {
         let alert = UIAlertController(title: L("setup_title"), message: L("setup_message"), preferredStyle: .alert)
         alert.addTextField { field in
-            field.placeholder = "https://app.drivedesk.nl"
+            field.placeholder = "https://app.drivolt.nl"
             field.text = ServerAddress.current
             field.keyboardType = .URL
             field.autocapitalizationType = .none

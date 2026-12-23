@@ -1,11 +1,11 @@
 /**
  * CBR exams. The school reserves exams in CBR's own portal (TOP, later the
  * Opleidersportaal) and records them here: product, date, exam centre,
- * reservation number and result. DriveDesk then shows them in the calendar,
+ * reservation number and result. Drivolt then shows them in the calendar,
  * to the student, and checks what CBR needs first (see lib/cbr.ts).
  *
  * There is no live connection with CBR yet: that needs the school's own CBR
- * login (TOP web service) or DriveDesk's registration as a software supplier
+ * login (TOP web service) or Drivolt's registration as a software supplier
  * for CBR's coming Opleiders-API.
  */
 import { z } from "zod";

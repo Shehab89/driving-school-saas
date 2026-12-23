@@ -25,15 +25,15 @@ const en: PrivacyText = {
     {
       id: "who",
       title: "Who we are",
-      body: [`DriveDesk is software for driving schools: lesson planning, a student app, an instructor app, invoices and payments. DriveDesk is run by ${operator}. Contact for privacy questions: ${contact}.`],
+      body: [`Drivolt is software for driving schools: lesson planning, a student app, an instructor app, invoices and payments. Drivolt is run by ${operator}. Contact for privacy questions: ${contact}.`],
     },
     {
       id: "roles",
       title: "Who is responsible for your data",
       body: [
-        "If you are a student, instructor or staff member of a driving school, your driving school decides what happens with your data. The school is the controller (verwerkingsverantwoordelijke). DriveDesk processes the data for the school, only on its instructions, under a data processing agreement (verwerkersovereenkomst).",
+        "If you are a student, instructor or staff member of a driving school, your driving school decides what happens with your data. The school is the controller (verwerkingsverantwoordelijke). Drivolt processes the data for the school, only on its instructions, under a data processing agreement (verwerkersovereenkomst).",
         "So for questions or requests about your data, contact your driving school first. We help the school answer you.",
-        "For the accounts of driving school owners and for billing our subscription to schools, DriveDesk itself is the controller.",
+        "For the accounts of driving school owners and for billing our subscription to schools, Drivolt itself is the controller.",
       ],
     },
     {
@@ -87,7 +87,7 @@ const en: PrivacyText = {
           "students who stopped (archived) are erased automatically after the period the school chose (24 months unless the school set another period)",
           "invoices: 7 years, as Dutch tax law requires (with the name on the invoice)",
           "the record of sent e-mails: 13 months; used sign-in and password links: 30 days",
-          "when a school stops using DriveDesk, all of its data is deleted within 30 days, after the school has had a copy",
+          "when a school stops using Drivolt, all of its data is deleted within 30 days, after the school has had a copy",
           "backups are kept at most 30 days, after which deleted data is also gone from them",
         ],
       ],
@@ -131,15 +131,15 @@ const nl: PrivacyText = {
     {
       id: "who",
       title: "Wie wij zijn",
-      body: [`DriveDesk is software voor rijscholen: lesplanning, een leerlingen-app, een instructeurs-app, facturen en betalingen. DriveDesk wordt beheerd door ${operator}. Contact voor privacyvragen: ${contact}.`],
+      body: [`Drivolt is software voor rijscholen: lesplanning, een leerlingen-app, een instructeurs-app, facturen en betalingen. Drivolt wordt beheerd door ${operator}. Contact voor privacyvragen: ${contact}.`],
     },
     {
       id: "roles",
       title: "Wie is verantwoordelijk voor je gegevens",
       body: [
-        "Ben je leerling, instructeur of medewerker van een rijschool? Dan bepaalt je rijschool wat er met je gegevens gebeurt. De rijschool is verwerkingsverantwoordelijke. DriveDesk verwerkt de gegevens voor de rijschool, alleen volgens haar instructies, op basis van een verwerkersovereenkomst.",
+        "Ben je leerling, instructeur of medewerker van een rijschool? Dan bepaalt je rijschool wat er met je gegevens gebeurt. De rijschool is verwerkingsverantwoordelijke. Drivolt verwerkt de gegevens voor de rijschool, alleen volgens haar instructies, op basis van een verwerkersovereenkomst.",
         "Heb je vragen of verzoeken over je gegevens, neem dan eerst contact op met je rijschool. Wij helpen de rijschool je te antwoorden.",
-        "Voor de accounts van rijschoolhouders en het factureren van ons abonnement aan rijscholen is DriveDesk zelf verwerkingsverantwoordelijke.",
+        "Voor de accounts van rijschoolhouders en het factureren van ons abonnement aan rijscholen is Drivolt zelf verwerkingsverantwoordelijke.",
       ],
     },
     {
@@ -193,7 +193,7 @@ const nl: PrivacyText = {
           "leerlingen die gestopt zijn (gearchiveerd) worden automatisch gewist na de termijn die de rijschool koos (24 maanden, tenzij de rijschool iets anders instelde)",
           "facturen: 7 jaar, zoals de Nederlandse belastingwet vraagt (met de naam op de factuur)",
           "het overzicht van verstuurde e-mails: 13 maanden; gebruikte inlog- en wachtwoordlinks: 30 dagen",
-          "als een rijschool stopt met DriveDesk, worden al haar gegevens binnen 30 dagen gewist, nadat de rijschool een kopie heeft gekregen",
+          "als een rijschool stopt met Drivolt, worden al haar gegevens binnen 30 dagen gewist, nadat de rijschool een kopie heeft gekregen",
           "back-ups worden maximaal 30 dagen bewaard; daarna zijn gewiste gegevens ook daaruit verdwenen",
         ],
       ],
@@ -237,15 +237,15 @@ const ar: PrivacyText = {
     {
       id: "who",
       title: "من نحن",
-      body: [`DriveDesk برنامج لمدارس تعليم القيادة: تخطيط الدروس، وتطبيق للطالب، وتطبيق للمدرّب، والفواتير والمدفوعات. يدير DriveDesk ${operator}. للتواصل بخصوص الخصوصية: ${contact}.`],
+      body: [`Drivolt برنامج لمدارس تعليم القيادة: تخطيط الدروس، وتطبيق للطالب، وتطبيق للمدرّب، والفواتير والمدفوعات. يدير Drivolt ${operator}. للتواصل بخصوص الخصوصية: ${contact}.`],
     },
     {
       id: "roles",
       title: "من المسؤول عن بياناتك",
       body: [
-        "إذا كنت طالباً أو مدرّباً أو موظفاً في مدرسة قيادة، فمدرستك هي التي تقرّر ما يحدث لبياناتك، أي أنها «المسؤول عن المعالجة». ويعالج DriveDesk البيانات لصالح المدرسة، ووفق تعليماتها فقط، بموجب اتفاقية معالجة بيانات (verwerkersovereenkomst).",
+        "إذا كنت طالباً أو مدرّباً أو موظفاً في مدرسة قيادة، فمدرستك هي التي تقرّر ما يحدث لبياناتك، أي أنها «المسؤول عن المعالجة». ويعالج Drivolt البيانات لصالح المدرسة، ووفق تعليماتها فقط، بموجب اتفاقية معالجة بيانات (verwerkersovereenkomst).",
         "لذلك، إن كان لديك سؤال أو طلب بخصوص بياناتك فتواصل أولاً مع مدرستك، ونحن نساعد المدرسة في الرد عليك.",
-        "أما حسابات أصحاب المدارس وفواتير اشتراكنا للمدارس، فـ DriveDesk نفسه هو المسؤول عنها.",
+        "أما حسابات أصحاب المدارس وفواتير اشتراكنا للمدارس، فـ Drivolt نفسه هو المسؤول عنها.",
       ],
     },
     {
@@ -299,7 +299,7 @@ const ar: PrivacyText = {
           "الطلاب الذين توقفوا (المؤرشفون) تُحذف بياناتهم تلقائياً بعد المدة التي اختارتها المدرسة (24 شهراً ما لم تحدد المدرسة غير ذلك)",
           "الفواتير: 7 سنوات كما يشترط قانون الضرائب الهولندي (مع الاسم المكتوب على الفاتورة)",
           "سجلّ الرسائل المرسلة: 13 شهراً؛ روابط الدخول وكلمة المرور المستخدمة: 30 يوماً",
-          "عندما تتوقف مدرسة عن استخدام DriveDesk تُحذف كل بياناتها خلال 30 يوماً، بعد أن تحصل المدرسة على نسخة منها",
+          "عندما تتوقف مدرسة عن استخدام Drivolt تُحذف كل بياناتها خلال 30 يوماً، بعد أن تحصل المدرسة على نسخة منها",
           "النسخ الاحتياطية تُحفظ 30 يوماً كحدّ أقصى، وبعدها تختفي منها البيانات المحذوفة أيضاً",
         ],
       ],

@@ -119,7 +119,7 @@ export function CbrPanel({ studentId, student, exams, canEdit, canEditStudent, p
         <h2>{pt("CBR exams")}</h2>
         <a className="btn sm" href={CBR_LINKS.schoolPortal} target="_blank" rel="noopener noreferrer">{pt("Open CBR portal")} ↗</a>
       </div>
-      <p className="small muted">{pt("Reserve the exam in the CBR portal as usual, then note it here. DriveDesk shows it to the student and in your exam overview.")}</p>
+      <p className="small muted">{pt("Reserve the exam in the CBR portal as usual, then note it here. Drivolt shows it to the student and in your exam overview.")}</p>
 
       <h3 className="small" style={{ margin: "12px 0 4px" }}>{pt("Before a practical exam")}</h3>
       <CbrChecklist checks={checks} pt={pt} f={f} />

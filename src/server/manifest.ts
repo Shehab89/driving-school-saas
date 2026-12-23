@@ -1,9 +1,9 @@
 import { BRAND, markSvg } from "@/lib/brand";
 export type InstallableApp = "student" | "instructor" | "school";
 const NAMES: Record<InstallableApp, [name: string, short: string, start: string]> = {
-  student: ["DriveDesk Student", "Student", "/student"],
-  instructor: ["DriveDesk Instructor", "Instructor", "/instructor"],
-  school: ["DriveDesk School", "School", "/admin"],
+  student: ["Drivolt Student", "Student", "/student"],
+  instructor: ["Drivolt Instructor", "Instructor", "/instructor"],
+  school: ["Drivolt School", "School", "/admin"],
 };
 
 /** Web app manifests: the three apps install separately on a phone's home screen. */

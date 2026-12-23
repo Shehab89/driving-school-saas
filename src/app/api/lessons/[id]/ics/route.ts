@@ -41,7 +41,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     file = [
       "BEGIN:VCALENDAR",
       "VERSION:2.0",
-      "PRODID:-//DriveDesk//Lessons//EN",
+      "PRODID:-//Drivolt//Lessons//EN",
       "CALSCALE:GREGORIAN",
       "BEGIN:VEVENT",
       `UID:lesson-${l.id}@drivedesk`,

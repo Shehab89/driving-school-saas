@@ -93,7 +93,7 @@ On the web service (Railway: Variables tab; Render: Environment tab), set:
 | `CRON_SECRET` | `openssl rand -base64 24` |
 | `EMAIL_PROVIDER` | `resend` |
 | `RESEND_API_KEY` | from the Resend dashboard (API Keys) |
-| `EMAIL_FROM` | `DriveDesk Pilot <onboarding@resend.dev>` (or your verified domain) |
+| `EMAIL_FROM` | `Drivolt Pilot <onboarding@resend.dev>` (or your verified domain) |
 | `PAYMENT_PROVIDER` | `stripe` |
 | `STRIPE_SECRET_KEY` | Test-mode secret key from Stripe (Developers → API keys), starts `sk_test_` |
 | `STRIPE_WEBHOOK_SECRET` | from step 5 below |

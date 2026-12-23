@@ -8,7 +8,7 @@ import { one, withPlatform } from "@/lib/db";
 import { PRIVACY, VERSION } from "./content";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Privacy · DriveDesk" };
+export const metadata: Metadata = { title: "Privacy · Drivolt" };
 
 /** The school a link came from (/privacy?school=<slug>), so the student sees who the controller is (GDPR art. 13(1)(a)). */
 async function schoolContact(slug: string | undefined) {
