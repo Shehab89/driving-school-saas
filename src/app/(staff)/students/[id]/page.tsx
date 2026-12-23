@@ -94,7 +94,7 @@ export default async function StudentProfile({ params, searchParams }: { params:
       if (e instanceof ForbiddenError) return null;
       throw e;
     }
-    const s = await one<{ id: string; first_name: string; last_name: string; student_number: string; email: string | null; phone: string | null; license_category: string; preferred_transmission: string; status: string; notes: string | null; tz: string; date_of_birth: string | null; erased_at: Date | null; user_id: string | null; user_status: string | null; whatsapp_opt_in_at: Date | null; whatsapp_opt_out_at: Date | null; pickup_address: string | null; pickup_lat: number | null; dropoff_address: string | null }>(
+    const s = await one<{ id: string; first_name: string; last_name: string; student_number: string; email: string | null; phone: string | null; license_category: string; preferred_transmission: string; status: string; notes: string | null; tz: string; date_of_birth: string | null; erased_at: Date | null; deletion_requested_at: Date | null; user_id: string | null; user_status: string | null; whatsapp_opt_in_at: Date | null; whatsapp_opt_out_at: Date | null; pickup_address: string | null; pickup_lat: number | null; dropoff_address: string | null }>(
       tx,
       `SELECT st.*, sc.timezone AS tz, u.status AS user_status FROM students st JOIN schools sc ON sc.id = st.school_id LEFT JOIN users u ON u.id = st.user_id WHERE st.id = $1`,
       [id],
@@ -155,6 +155,11 @@ export default async function StudentProfile({ params, searchParams }: { params:
         </div>
       </div>
       <Flash searchParams={q} />
+      {s.deletion_requested_at && !s.erased_at && (
+        <p className="flash error" role="status">
+          {pt("This student asked on {date} to delete their account. Cancel or finish their planned lessons and settle open payments; the account is then erased automatically the next night.", { date: f.shortDate(s.deletion_requested_at) })}
+        </p>
+      )}
       <div className="grid two">
         <section className="card">
           <dl className="kv">

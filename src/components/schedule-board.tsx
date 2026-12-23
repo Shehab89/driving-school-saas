@@ -328,7 +328,7 @@ export function ScheduleBoard(props: Props) {
             {labels.today}
           </a>
         )}
-        <div className="seg cb-views" role="tablist">
+        <div className="seg cb-views" role="group" aria-label={`${labels.day} / ${labels.week} / ${labels.month}`}>
           {(["day", "week", "month"] as const).map((v) => (
             <a key={v} href={url(v, focus)} onClick={(e) => go(v, f, e)} aria-current={v === view ? "page" : undefined}>
               {labels[v]}
@@ -348,7 +348,7 @@ export function ScheduleBoard(props: Props) {
                 href={url("day", d.toISODate()!)}
                 onClick={(e) => go("day", d, e)}
                 className={d.hasSame(now, "day") ? "today" : undefined}
-                aria-pressed={selected}
+                aria-current={selected ? "date" : undefined}
                 aria-label={`${d.toFormat("cccc d LLLL")}: ${fill(labels.lessonsCount, n)}`}
               >
                 <span className="w">{d.toFormat("ccc")}</span>

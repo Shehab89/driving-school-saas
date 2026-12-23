@@ -189,7 +189,10 @@ export async function platformOverview() {
 
 export async function setSchoolStatus(schoolId: string, status: "trial" | "active" | "suspended" | "closed", actorUserId: string) {
   await withPlatform(async (tx) => {
-    await tx.query(`UPDATE schools SET status = $2 WHERE id = $1`, [schoolId, status]);
+    await tx.query(
+      `UPDATE schools SET status = $2, closed_at = CASE WHEN $2::text = 'closed' THEN COALESCE(closed_at, now()) ELSE NULL END WHERE id = $1`,
+      [schoolId, status],
+    );
     await tx.query(
       `INSERT INTO audit_logs (school_id, actor_type, actor_user_id, action, entity_type, entity_id, changes) VALUES ($1,'user',$2,'school.status_changed','school',$1,$3)`,
       [schoolId, actorUserId, JSON.stringify({ status })],

@@ -70,9 +70,9 @@ async function platformAudit(tx: Tx, schoolId: string | null, adminUserId: strin
 /** School detail for the platform console. Aggregates always; detail only under an active grant. */
 export async function platformSchoolDetail(schoolId: string, adminUserId: string) {
   return withPlatform(async (tx) => {
-    const school = await one<{ id: string; name: string; slug: string; status: string; timezone: string; currency: string; created_at: Date; email: string | null; phone: string | null }>(
+    const school = await one<{ id: string; name: string; slug: string; status: string; timezone: string; currency: string; created_at: Date; closed_at: Date | null; email: string | null; phone: string | null }>(
       tx,
-      `SELECT id, name, slug, status, timezone, currency, created_at, email, phone FROM schools WHERE id = $1`,
+      `SELECT id, name, slug, status, timezone, currency, created_at, closed_at, email, phone FROM schools WHERE id = $1`,
       [schoolId],
     );
     if (!school) throw new NotFoundError("School");

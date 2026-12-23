@@ -195,6 +195,22 @@ export async function bookLesson(tx: Tx, p: Principal, input: BookLessonInput): 
   const minutes = Math.round((input.slot.end.getTime() - input.slot.start.getTime()) / 60000);
   if (minutes < 15) throw new ValidationError("Lesson is too short");
 
+  // The school's own lesson type: its name goes on the lesson, its category keeps exams, reports and CBR working.
+  let kind = input.lessonKindId ? await getLessonKind(tx, input.lessonKindId) : null;
+  if (input.lessonKindId && (!kind || (!kind.is_active && !input.rescheduledFromId))) throw new ValidationError("Choose a lesson type.");
+  if (kind && (studentSelfService || p.type === "ai_agent") && !input.rescheduledFromId && !kind.student_bookable) {
+    throw new PolicyError("This kind of lesson can only be booked by the school.", "lesson_kind_not_bookable");
+  }
+  if (!kind && (studentSelfService || p.type === "ai_agent") && !input.rescheduledFromId) kind = (await studentBookableKinds(tx))[0] ?? null;
+  if (!kind) kind = await defaultLessonKind(tx, input.lessonType ?? "practical");
+  // The booking form sends a start and an end time: a student (or the assistant for them) gets exactly the
+  // length of the lesson type, never a 15-minute or 6-hour lesson of their own making (one credit pays for one lesson).
+  // A moved lesson keeps its length (checked in rescheduleLesson).
+  if ((studentSelfService || p.type === "ai_agent") && !input.rescheduledFromId) {
+    const allowed = kind?.minutes ?? ctx.settings.default_lesson_minutes;
+    if (minutes !== allowed) throw new ValidationError(`A lesson of this type lasts ${allowed} minutes.`, { minutes: allowed });
+  }
+
   let slot: Slot | null = input.slot;
   // Office staff may plan outside working hours; an instructor may do so in their own calendar
   // (planning a lesson, or moving their own lesson; access was checked above or by the reschedule).
@@ -219,14 +235,6 @@ export async function bookLesson(tx: Tx, p: Principal, input: BookLessonInput): 
     }
   }
 
-  // The school's own lesson type: its name goes on the lesson, its category keeps exams, reports and CBR working.
-  let kind = input.lessonKindId ? await getLessonKind(tx, input.lessonKindId) : null;
-  if (input.lessonKindId && (!kind || (!kind.is_active && !input.rescheduledFromId))) throw new ValidationError("Choose a lesson type.");
-  if (kind && (studentSelfService || p.type === "ai_agent") && !input.rescheduledFromId && !kind.student_bookable) {
-    throw new PolicyError("This kind of lesson can only be booked by the school.", "lesson_kind_not_bookable");
-  }
-  if (!kind && (studentSelfService || p.type === "ai_agent") && !input.rescheduledFromId) kind = (await studentBookableKinds(tx))[0] ?? null;
-  if (!kind) kind = await defaultLessonKind(tx, input.lessonType ?? "practical");
   const lessonType = kind?.category ?? input.lessonType ?? "practical";
   const normalPrice = kind ? kindPrice(kind, minutes) : priceForDuration(ctx, minutes, lessonType);
 
@@ -234,6 +242,8 @@ export async function bookLesson(tx: Tx, p: Principal, input: BookLessonInput): 
   const priceCents = manualPrice ? input.priceCents! : normalPrice;
   const createdBy = p.type === "user" ? p.actor.userId : null;
   // Insert; the exclusion constraints are the final, race-proof guard.
+  // Parallel bookings of the same time can also wait on each other's instructor, car and student
+  // checks in opposite order; Postgres then stops one of them with a deadlock. That one lost the race.
   const lesson = (await one<LessonRow>(
     tx,
     `INSERT INTO lessons (school_id, student_id, instructor_id, vehicle_id, start_time, end_time, status,
@@ -259,7 +269,12 @@ export async function bookLesson(tx: Tx, p: Principal, input: BookLessonInput): 
       kind?.id ?? null,
       kind?.name ?? null,
     ],
-  ))!;
+  ).catch((err: unknown) => {
+    if ((err as { code?: string })?.code === "40P01") {
+      throw new ConflictError("This time slot is no longer available. Please pick another one.", "slot_taken");
+    }
+    throw err;
+  }))!;
   if (student.status === "lead") {
     await tx.query(`UPDATE students SET status = 'active' WHERE id = $1`, [student.id]);
   }

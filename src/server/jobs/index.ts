@@ -22,22 +22,26 @@ import { sweepRateLimits } from "@/lib/rate-limit";
 import { sweepRevokedSessions } from "@/server/auth/revocation";
 import { applyRetention } from "../services/privacy";
 import { log } from "@/lib/log";
+import { pushText } from "../push/texts";
+import { pushDevicesOf } from "../push/devices";
+import { getPushProvider } from "../push/providers";
 import { env } from "@/lib/env";
 
 const MAX_ATTEMPTS = 5;
-const PLATFORM_BRAND: SchoolBrand = { name: "DriveDesk", timezone: "Europe/Amsterdam", currency: "EUR", locale: "en", email: null, phone: null, address: null };
+const PLATFORM_BRAND: SchoolBrand = { name: "Drivolt", timezone: "Europe/Amsterdam", currency: "EUR", locale: "en", email: null, phone: null, address: null };
 /** Payload keys that must not stay in the database after sending. */
 const SECRET_KEYS = ["activation_url", "reset_url", "code"];
 
 interface NotificationRow {
   id: string;
   school_id: string | null;
-  channel: "email" | "whatsapp" | "sms";
+  channel: "email" | "whatsapp" | "sms" | "push";
   to_address: string;
   type: NotificationType;
   payload: Record<string, unknown>;
   attempts: number;
   recipient_student_id: string | null;
+  lesson_id: string | null;
 }
 
 type Outcome = { kind: "sent"; provider: string; messageId: string } | { kind: "suppressed"; reason: string };
@@ -52,7 +56,7 @@ export async function deliverNotifications(limit = 50) {
       `UPDATE notifications SET status = 'sending', attempts = attempts + 1
         WHERE id IN (SELECT id FROM notifications WHERE status = 'queued' AND scheduled_for <= now()
                       ORDER BY scheduled_for LIMIT $1 FOR UPDATE SKIP LOCKED)
-        RETURNING id, school_id, channel, to_address, type, payload, attempts, recipient_student_id`,
+        RETURNING id, school_id, channel, to_address, type, payload, attempts, recipient_student_id, lesson_id`,
       [limit],
     );
   });
@@ -60,7 +64,7 @@ export async function deliverNotifications(limit = 50) {
   let sent = 0;
   for (const n of batch) {
     try {
-      const outcome = n.channel === "email" ? await sendEmail(n) : n.channel === "whatsapp" ? await sendWhatsApp(n) : null;
+      const outcome = n.channel === "email" ? await sendEmail(n) : n.channel === "whatsapp" ? await sendWhatsApp(n) : n.channel === "push" ? await sendPush(n) : null;
       if (!outcome) throw new Error(`channel ${n.channel} not supported for notifications`);
       if (outcome.kind === "suppressed") {
         await withPlatform((tx) =>
@@ -137,6 +141,27 @@ async function sendEmail(n: NotificationRow): Promise<Outcome> {
   });
   if (invoice && n.type !== "invoice_copy") await withTenant(n.school_id!, (tx) => tx.query(`UPDATE invoices SET emailed_at = now() WHERE id = $1`, [invoice.id]));
   return { kind: "sent", provider: provider.name, messageId: res.id };
+}
+
+/** Push to every phone where the user has the app (to_address = user id). Dead tokens are removed. */
+async function sendPush(n: NotificationRow): Promise<Outcome> {
+  if (!n.school_id) return { kind: "suppressed", reason: "no school" };
+  const school = await schoolBrand(n.school_id);
+  const { devices, locale } = await withTenant(n.school_id, async (tx) => ({
+    devices: await pushDevicesOf(tx, n.to_address),
+    locale: (await one<{ locale: string | null }>(tx, `SELECT locale FROM users WHERE id = $1`, [n.to_address]))?.locale ?? school.locale,
+  }));
+  if (devices.length === 0) return { kind: "suppressed", reason: "no phone with the app" };
+  const text = pushText(n.type, n.payload, { locale, timezone: school.timezone, school: school.name, lessonId: n.lesson_id });
+  const provider = getPushProvider();
+  let delivered = 0;
+  for (const d of devices) {
+    const r = await provider.send({ platform: d.platform, appId: d.app_id, token: d.token, apnsEnv: d.apns_env }, { ...text, tag: `${n.type}:${n.lesson_id ?? n.id}` });
+    if (r === "gone") await withTenant(n.school_id, (tx) => tx.query(`DELETE FROM push_devices WHERE id = $1`, [d.id]));
+    else delivered++;
+  }
+  if (delivered === 0) return { kind: "suppressed", reason: "app removed from every phone" };
+  return { kind: "sent", provider: `push-${provider.name}`, messageId: `${delivered} device(s)` };
 }
 
 /** Proactive WhatsApp message via the school's approved template, re-checking consent at send time. */

@@ -2,7 +2,10 @@ import { many, one, withTenant } from "@/lib/db";
 import { TimeSelect } from "@/components/time-select";
 import { Flash, sp, type SearchParams } from "@/components/ui";
 import { getI18n } from "@/i18n/server";
-import { requireSchoolActor, requireSchoolPage } from "@/server/auth/session";
+import { destroySession, requireSchoolActor, requireSchoolPage } from "@/server/auth/session";
+import { deleteOwnStudentAccount, withdrawOwnDeletionRequest, type OwnDeletionResult } from "@/server/services/privacy";
+import { allow } from "@/lib/rate-limit";
+import { PolicyError } from "@/lib/errors";
 import { userPrincipal } from "@/server/principal";
 import { schoolI18n } from "@/server/school";
 import { updateOwnStudentProfile } from "@/server/services/students";
@@ -48,6 +51,44 @@ async function stopWhatsApp() {
   );
 }
 
+/** App-store rule: a student can delete their own account from the app (see deleteOwnStudentAccount). */
+async function deleteAccount(fd: FormData) {
+  "use server";
+  const { t } = await getI18n();
+  let result: OwnDeletionResult | null = null;
+  let schoolName = "";
+  await runAction(
+    async () => {
+      const actor = await requireSchoolActor("profile:write_own");
+      if (!(await allow(`account-delete:${actor.userId}`, 5, 15 * 60_000))) throw new PolicyError("Too many attempts. Please wait a few minutes.", "too_many_attempts");
+      const password = fd.get("password");
+      result = await withTenant(actor.schoolId, async (tx) => {
+        schoolName = (await schoolI18n(actor.schoolId)).school.name;
+        return deleteOwnStudentAccount(tx, userPrincipal(actor), typeof password === "string" ? password : "");
+      });
+      // The erasure already ended every session of this account; clear this browser's cookie too.
+      if (result.erased) await destroySession();
+    },
+    {
+      back: "/student/profile#delete-account",
+      success: () => (result?.erased ? "/account-deletion?done=1" : "/student/profile#delete-account"),
+      okMessage: () => (result?.erased ? t("student.deleteTitle") : t("student.deleteRequestedOk", { school: schoolName })),
+    },
+  );
+}
+
+async function keepAccount() {
+  "use server";
+  const { t } = await getI18n();
+  await runAction(
+    async () => {
+      const actor = await requireSchoolActor("profile:write_own");
+      await withTenant(actor.schoolId, (tx) => withdrawOwnDeletionRequest(tx, userPrincipal(actor)));
+    },
+    { back: "/student/profile#delete-account", okMessage: t("student.deleteWithdrawn") },
+  );
+}
+
 async function savePlaces(fd: FormData) {
   "use server";
   const { t } = await getI18n();
@@ -90,10 +131,10 @@ export default async function ProfilePage({ searchParams }: { searchParams: Sear
   const actor = await requireSchoolPage("profile:write_own");
   const { t, f, locale, school } = await schoolI18n(actor.schoolId);
   const d = await withTenant(actor.schoolId, async (tx) => ({
-    s: (await one<{ first_name: string; last_name: string; email: string | null; phone: string | null; phone_e164: string | null; preferred_transmission: string; student_number: string; notification_prefs: unknown; whatsapp_opt_in_at: Date | null; whatsapp_opt_out_at: Date | null; pickup_address: string | null; pickup_lat: number | null; dropoff_address: string | null }>(
+    s: (await one<{ first_name: string; last_name: string; email: string | null; phone: string | null; phone_e164: string | null; preferred_transmission: string; student_number: string; notification_prefs: unknown; whatsapp_opt_in_at: Date | null; whatsapp_opt_out_at: Date | null; pickup_address: string | null; pickup_lat: number | null; dropoff_address: string | null; deletion_requested_at: Date | null }>(
       tx,
       `SELECT first_name, last_name, email, phone, phone_e164, preferred_transmission, student_number, notification_prefs, whatsapp_opt_in_at, whatsapp_opt_out_at,
-              pickup_address, pickup_lat, dropoff_address FROM students WHERE id = $1`,
+              pickup_address, pickup_lat, dropoff_address, deletion_requested_at FROM students WHERE id = $1`,
       [actor.studentId],
     ))!,
     av: await many<{ weekday: number; start: string; end: string }>(
@@ -103,6 +144,12 @@ export default async function ProfilePage({ searchParams }: { searchParams: Sear
     ),
     whatsappOffered: Boolean(await one(tx, `SELECT 1 FROM whatsapp_accounts WHERE status = 'active' AND templates <> '{}'::jsonb`)),
     feed: await currentFeedUrl(tx, actor.userId),
+    open: (await one<{ upcoming: number; payments: number }>(
+      tx,
+      `SELECT (SELECT count(*)::int FROM lessons WHERE student_id = $1 AND status IN ('scheduled','confirmed','in_progress') AND end_time > now()) AS upcoming,
+              (SELECT count(*)::int FROM payments WHERE student_id = $1 AND status IN ('pending','overdue','failed','disputed')) AS payments`,
+      [actor.studentId],
+    ))!,
   }));
   const prefs = parseStudentPrefs(d.s.notification_prefs);
   const consent = hasWhatsAppConsent(d.s.whatsapp_opt_in_at, d.s.whatsapp_opt_out_at);
@@ -185,6 +232,29 @@ export default async function ProfilePage({ searchParams }: { searchParams: Sear
           <a className="btn" href={`/api/students/${actor.studentId}/export`}>{t("student.downloadData")}</a>
         </p>
         <p className="small muted">{t("student.erasureInfo", { school: school.name })}</p>
+        <p className="small"><a href="/privacy">{t("legal.privacy")}</a></p>
+      </section>
+      <section className="card" id="delete-account">
+        <h2>{t("student.deleteTitle")}</h2>
+        {d.s.deletion_requested_at ? (
+          <>
+            <p>{t("student.deleteRequested", { date: f.shortDate(d.s.deletion_requested_at), upcoming: d.open.upcoming, payments: d.open.payments })}</p>
+            <form action={keepAccount}><button type="submit">{t("student.deleteWithdraw")}</button></form>
+          </>
+        ) : (
+          <>
+            <p className="small">{t("student.deleteIntro", { school: school.name })}</p>
+            {(d.open.upcoming > 0 || d.open.payments > 0) && <p className="small muted">{t("student.deleteOpen", { school: school.name })}</p>}
+            <form action={deleteAccount} style={{ display: "grid", gap: 10 }}>
+              <div className="field">
+                <label htmlFor="delete-password">{t("student.deletePassword")}</label>
+                <input id="delete-password" name="password" type="password" dir="ltr" required autoComplete="current-password" />
+              </div>
+              <label className="check small"><input type="checkbox" name="confirm" required /> {t("student.deleteConfirm")}</label>
+              <button type="submit" className="danger">{t("student.deleteButton")}</button>
+            </form>
+          </>
+        )}
       </section>
       <form action="/logout" method="post">
         <button type="submit" className="block">{t("common.logout")}</button>

@@ -50,7 +50,7 @@ async function loginAction(app: LoginApp, fd: FormData) {
 }
 
 export function LoginForm({ app, t, locale, params }: { app: LoginApp; t: Translate; locale: Locale; params: Record<string, string> }) {
-  const appName = app === "portal" ? "DriveDesk" : t(app === "student" ? "apps.student" : "apps.instructor");
+  const appName = app === "portal" ? "Drivolt" : t(app === "student" ? "apps.student" : "apps.instructor");
   return (
     <main className="container narrow" style={{ paddingTop: 32, maxWidth: 440 }}>
       <div className="spread" style={{ marginBottom: 28 }}>
@@ -74,10 +74,11 @@ export function LoginForm({ app, t, locale, params }: { app: LoginApp; t: Transl
           <label htmlFor="password">{t("auth.password")}</label>
           <input id="password" name="password" type="password" dir="ltr" autoComplete="current-password" required />
         </div>
-        <div className="field">
-          <label htmlFor="school">{t("auth.schoolId")} <span className="muted small">({t("auth.schoolIdHint")})</span></label>
-          <input id="school" name="school" dir="ltr" placeholder="abc-driving" autoFocus={params.school === "1"} />
-        </div>
+        {/* Almost everyone has one school: the school ID stays folded away until the sign-in asks for it. */}
+        <details className="field login-school" open={params.school === "1"}>
+          <summary className="muted small">{t("auth.schoolId")} ({t("auth.schoolIdHint")})</summary>
+          <input id="school" name="school" dir="ltr" placeholder="abc-driving" aria-label={t("auth.schoolId")} autoFocus={params.school === "1"} style={{ marginTop: 6 }} />
+        </details>
         <button className="primary block" type="submit">{t("auth.signIn")}</button>
         <p className="small" style={{ marginTop: 12, marginBottom: 0 }}>
           <Link href={app === "portal" ? "/forgot" : `/forgot?app=${app}`}>{t("auth.forgotPassword")}</Link>
@@ -96,8 +97,9 @@ export function LoginForm({ app, t, locale, params }: { app: LoginApp; t: Transl
       <div className="auth-apps">
         {app !== "student" && <Link href="/login/student"><Mark variant="student" size={30} />{t("apps.student")}</Link>}
         {app !== "instructor" && <Link href="/login/instructor"><Mark variant="instructor" size={30} />{t("apps.instructor")}</Link>}
-        {app !== "portal" && <Link href="/login"><Mark variant="company" size={30} />DriveDesk</Link>}
+        {app !== "portal" && <Link href="/login"><Mark variant="company" size={30} />Drivolt</Link>}
       </div>
+      <p className="small muted" style={{ textAlign: "center", marginTop: 20 }}><Link href="/privacy">{t("legal.privacy")}</Link></p>
     </main>
   );
 }

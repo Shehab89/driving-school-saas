@@ -5,7 +5,7 @@ import { ChartTips } from "@/components/chart-tips";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "DriveDesk",
+  title: "Drivolt",
   description: "Lessons, students, instructors, payments and WhatsApp for driving schools.",
 };
 

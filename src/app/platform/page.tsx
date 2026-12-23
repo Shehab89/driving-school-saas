@@ -67,7 +67,7 @@ export default async function PlatformPage({ searchParams }: { searchParams: Sea
                   <form action={plan} className="row">
                     <input type="hidden" name="schoolId" value={s.id} />
                     <select name="planId" aria-label="Plan" style={{ width: "auto", minHeight: 32 }} defaultValue={plans.find((p) => p.name === s.plan)?.id}>
-                      {plans.map((p) => <option key={p.id} value={p.id}>{p.name} ({formatMoney(p.monthly_price_cents, p.currency)})</option>)}
+                      {plans.map((p) => <option key={p.id} value={p.id}>{p.name} ({formatMoney(p.monthly_price_cents, p.currency)}/month excl. BTW)</option>)}
                     </select>
                     <select name="subStatus" aria-label="Subscription status" defaultValue={s.subscription_status ?? "trialing"} style={{ width: "auto", minHeight: 32 }}>
                       <option>trialing</option><option>active</option><option>past_due</option><option>cancelled</option>

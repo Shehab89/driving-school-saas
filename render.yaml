@@ -45,7 +45,7 @@ services:
       - key: RESEND_API_KEY
         sync: false
       - key: EMAIL_FROM
-        value: "DriveDesk Pilot <onboarding@resend.dev>" # Resend's shared sandbox sender; swap once you verify your own domain
+        value: "Drivolt Pilot <onboarding@resend.dev>" # Resend's shared sandbox sender; swap once you verify your own domain
       - key: PAYMENT_PROVIDER
         value: stripe
       - key: STRIPE_SECRET_KEY

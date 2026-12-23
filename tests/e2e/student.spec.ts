@@ -9,7 +9,7 @@ test("a student books a free time and sees it in their lessons", async ({ page }
   await login(page, "priya@abc.test", "student");
   await page.goto("/student/book");
   // The date field opens a month calendar; picking a day shows its free times.
-  await page.locator(".scal-date").click();
+  await page.locator(".scal-more").click();
   await expect(page.locator(".dp-pop:popover-open .dp-grid")).toBeVisible();
   const day = page.locator(".dp-pop:popover-open .dp-day.has").first();
   if (await day.count()) await day.click();
@@ -17,7 +17,7 @@ test("a student books a free time and sees it in their lessons", async ({ page }
   await expect(page.locator(".dp-pop:popover-open .dp-grid")).toBeHidden();
   // Still nothing free? Try days further ahead (at most 4 times).
   for (let i = 0; i < 4 && (await page.locator(".scal-time-btn input").count()) === 0; i++) {
-    await page.locator(".scal-date").click();
+    await page.locator(".scal-more").click();
     await page.locator(".dp-pop:popover-open .dp-day:not(:disabled):not(.none):not(.has):not(.sel)").first().click();
     await page.waitForTimeout(500);
   }
@@ -63,4 +63,15 @@ test("a student sets where the instructor picks them up", async ({ page }) => {
   await page.locator("form:has(input[name=pickup]) button[type=submit]").click();
   await expect(okBanner(page)).toContainText("Meeting point saved");
   await expect(page.locator("input[name=pickup]")).toHaveValue("Kerkstraat 12, Utrecht");
+});
+
+test("the booking page shows the week as a row of days with their free times", async ({ page }) => {
+  await login(page, "priya@abc.test", "student");
+  await page.goto("/student/book");
+  const days = page.getByTestId("day-strip").getByRole("radio");
+  await expect(days).toHaveCount(7);
+  await expect(page.locator(".scal-day.on")).toHaveCount(1);
+  // Tapping a day selects it and shows that day's times.
+  await days.nth(6).click();
+  await expect(days.nth(6)).toHaveAttribute("aria-checked", "true");
 });

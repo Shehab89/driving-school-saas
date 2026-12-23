@@ -2,6 +2,10 @@ import type { Dictionary } from "./en";
 
 const nl: Dictionary = {
   meta: { languageName: "Nederlands" },
+  legal: {
+    privacy: "Privacyverklaring",
+    joinNotice: "{school} gebruikt je gegevens om je lessen te plannen en facturen te sturen. Hoe we met je gegevens omgaan:",
+  },
   common: {
     calendarSync: {
       title: "Lessen in je eigen agenda",
@@ -153,6 +157,8 @@ const nl: Dictionary = {
     completed: "Beheerst",
   },
   errors: {
+    too_many_attempts: "Te veel pogingen. Wacht een paar minuten en probeer het opnieuw.",
+    wrong_password: "Je wachtwoord klopt niet.",
     reschedule_pending: "Je hebt al gevraagd om deze les te verplaatsen. Wacht op het antwoord van de rijschool.",
     exam_time_taken: "Die tijd is al bezet: {student}, {when}. Er is niets opgeslagen.",
     already_registered: "Dit e-mailadres is al geregistreerd. Log in plaats daarvan in.",
@@ -185,7 +191,8 @@ const nl: Dictionary = {
     logo_missing: "Kies een afbeelding.",
   },
   join: {
-    chooseSchool: "Bij welke rijschool meld je je aan?",
+    chooseSchool: "Vul de school-ID in uit de link die je van je rijschool hebt gekregen.",
+    continue: "Verder",
     newStudent: "Nieuwe leerling?",
     newStudentText: "Meld je aan en boek je eerste les in twee minuten.",
     signUp: "Aanmelden",
@@ -283,7 +290,7 @@ const nl: Dictionary = {
         },
       },
     },
-    picker: { pickDay: "Kies een dag", pickTime: "Kies een tijd", noneThisDay: "Geen vrije tijden op deze dag. Kies een andere dag.", prevMonth: "Vorige maand", nextMonth: "Volgende maand", freeDay: "Vrije tijden", title: "Les #{number} verplaatsen", current: "Nu", pick: "Tik op een groene tijd om die te kiezen.", free: "Beschikbaar", taken: "Niet beschikbaar", yours: "Jouw les", prevWeek: "Vorige week", nextWeek: "Volgende week", loading: "Tijden laden…", noneThisWeek: "Geen vrije tijden deze week – probeer de volgende week.", newTime: "Nieuwe tijd", approvalNote: "Je rijschool keurt de wijziging eerst goed.", confirm: "Les verplaatsen", confirmRequest: "Verzoek versturen", taken409: "Die tijd is net door iemand anders gekozen. De tabel is bijgewerkt – kies een andere.", time: "Tijd", open: "Volledige pagina openen" },
+    picker: { chosen: "Jouw tijd", nFree: "{n} vrij", full: "Vol", pickDay: "Kies een dag", pickTime: "Kies een tijd", noneThisDay: "Geen vrije tijden op deze dag. Kies een andere dag.", prevMonth: "Vorige maand", nextMonth: "Volgende maand", freeDay: "Vrije tijden", title: "Les #{number} verplaatsen", current: "Nu", pick: "Tik op een groene tijd om die te kiezen.", free: "Beschikbaar", taken: "Niet beschikbaar", yours: "Jouw les", prevWeek: "Vorige week", nextWeek: "Volgende week", loading: "Tijden laden…", noneThisWeek: "Geen vrije tijden deze week – probeer de volgende week.", newTime: "Nieuwe tijd", approvalNote: "Je rijschool keurt de wijziging eerst goed.", confirm: "Les verplaatsen", confirmRequest: "Verzoek versturen", taken409: "Die tijd is net door iemand anders gekozen. De tabel is bijgewerkt – kies een andere.", time: "Tijd", open: "Volledige pagina openen" },
     stats: { lessons: "Lessen gedaan", hours: "Uren gereden", rating: "Gem. beoordeling", ratingTrend: "Beoordeling over je laatste {count} lessen", ratingTip: "Les {number}: {rating}/5" },
     journey: { title: "Op weg naar je examen", start: "Start", exam: "Examen", you: "Hier ben je", allLevels: "Alle niveaus", skills: "{done}/{total} vaardigheden", levelN: "Niveau {position}" },
     cbr: {
@@ -360,7 +367,17 @@ const nl: Dictionary = {
     notifSaved: "Berichtinstellingen opgeslagen",
     myDataTitle: "Jouw gegevens",
     downloadData: "Mijn gegevens downloaden",
-    erasureInfo: "Wil je dat je gegevens worden verwijderd? Neem contact op met {school}. Facturen bewaren we zo lang als de wet vereist.",
+    erasureInfo: "Facturen bewaren we zo lang als de wet vereist, ook als je je account verwijdert. Vragen? Neem contact op met {school}.",
+    deleteTitle: "Mijn account verwijderen",
+    deleteIntro: "Hiermee wissen we je naam, contactgegevens, adressen, feedback en berichten bij {school}, en kun je niet meer inloggen. Lessen en facturen blijven zonder jouw gegevens bestaan; op facturen blijft de naam staan omdat de belastingwet dat vereist. Dit kan niet ongedaan worden gemaakt.",
+    deleteOpen: "Staat er nog een les gepland of is er nog een betaling open, dan leggen we je verzoek vast en laten we {school} het weten; je account wordt dan automatisch gewist zodra er niets meer openstaat.",
+    deletePassword: "Je wachtwoord, ter bevestiging",
+    deleteConfirm: "Ik begrijp dat dit niet ongedaan kan worden gemaakt",
+    deleteButton: "Mijn account verwijderen",
+    deleteRequested: "Je hebt op {date} gevraagd je account te verwijderen. Het wordt automatisch gewist zodra er niets meer openstaat (geplande lessen: {upcoming}, open betalingen: {payments}).",
+    deleteWithdraw: "Mijn account toch houden",
+    deleteWithdrawn: "Je account blijft bestaan. Het verzoek is ingetrokken.",
+    deleteRequestedOk: "Je verzoek is vastgelegd en {school} is op de hoogte gebracht.",
     paymentsTitle: "Betalingen",
     noPayments: "Nog geen betalingen.",
     paidOn: "Betaald op {date}",
