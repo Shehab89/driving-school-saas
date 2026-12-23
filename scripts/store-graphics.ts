@@ -8,8 +8,8 @@ import { chromium } from "playwright";
 import { BRAND, markSvg } from "../src/lib/brand";
 
 const apps = {
-  student: { variant: "student", ios: "student", title: { nl: "Drivolt Leerling", en: "Drivolt Student", ar: "Drivolt للطلاب" }, line: { nl: "Rijlessen boeken, voortgang zien", en: "Book lessons, see your progress", ar: "احجز دروسك وتابع تقدمك" } },
-  staff: { variant: "instructor", ios: "instructor", title: { nl: "Drivolt Instructeur", en: "Drivolt Instructor", ar: "Drivolt للمدربين" }, line: { nl: "Je rijschool op je telefoon", en: "Your driving school on your phone", ar: "مدرسة القيادة في هاتفك" } },
+  student: { variant: "student", ios: "student", title: { nl: "Drivolt Student", en: "Drivolt Student", ar: "Drivolt Student" }, line: { nl: "Rijlessen boeken, voortgang zien", en: "Book lessons, see your progress", ar: "احجز دروسك وتابع تقدمك" } },
+  staff: { variant: "instructor", ios: "instructor", title: { nl: "Drivolt Instructor", en: "Drivolt Instructor", ar: "Drivolt Instructor" }, line: { nl: "Je rijschool op je telefoon", en: "Your driving school on your phone", ar: "مدرسة القيادة في هاتفك" } },
 } as const;
 
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});

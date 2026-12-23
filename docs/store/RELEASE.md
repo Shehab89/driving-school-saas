@@ -4,8 +4,8 @@ Two apps are published (Shehab's decision, 23 Dec 2026):
 
 | | Student app | Staff app |
 |---|---|---|
-| Store name | Drivolt Leerling / Student / للطلاب | Drivolt Instructeur / Instructor / للمدربين |
-| Who | students | instructors, school owners, admins (what each sees depends on the role) |
+| Store name (all languages) | Drivolt Student | Drivolt Instructor |
+| Who | students | instructors, school owners, admins: several accounts with different permission levels; a one-person school's owner has the highest level |
 | App ID, both stores (can never change after the first upload) | `com.drivolt.student` | `com.drivolt.instructor` |
 | Opens | `/student` | `/instructor` |
 | Built from | `android/` flavour `student`, `ios/` target `DriveDeskStudent` | flavour `instructor`, target `DriveDeskInstructor` |
@@ -68,8 +68,8 @@ to handle by hand.
 1. App Store Connect → Users and Access → Integrations → **App Store Connect API** →
    generate a **Team key** with role **App Manager**. Download the `.p8` (only once!).
 2. Membership page → **Team ID** (10 characters).
-3. App Store Connect → Apps → **+ New App**, twice: name *Drivolt Leerling*, bundle ID
-   `com.drivolt.student`, SKU `drivolt-student`; and *Drivolt Instructeur*, bundle ID
+3. App Store Connect → Apps → **+ New App**, twice: name *Drivolt Student*, bundle ID
+   `com.drivolt.student`, SKU `drivolt-student`; and *Drivolt Instructor*, bundle ID
    `com.drivolt.instructor`, SKU `drivolt-staff`. Primary language Dutch. (Register
    the bundle IDs first under Certificates, Identifiers & Profiles → Identifiers if they
    are not in the list.)

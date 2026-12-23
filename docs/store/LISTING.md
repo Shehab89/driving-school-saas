@@ -29,10 +29,10 @@ Same for both apps and every language:
 
 ## Student app — Nederlands (nl-NL) — main language
 
-**App name** (16)
+**App name** (15)
 
 ```
-Drivolt Leerling
+Drivolt Student
 ```
 
 **Subtitle (Apple)** (29)
@@ -59,16 +59,16 @@ rijles,rijschool,rijinstructeur,CBR,examen,praktijkexamen,lesauto,leerling,rijbe
 Je rijschool in je broekzak: boek een les, zie je voortgang en betaal je lessen.
 ```
 
-**What's new** (35)
+**What's new** (34)
 
 ```
-Eerste versie van Drivolt Leerling.
+Eerste versie van Drivolt Student.
 ```
 
-**Description** (855)
+**Description** (854)
 
 ```
-Drivolt Leerling is de app voor leerlingen van rijscholen die met Drivolt werken.
+Drivolt Student is de app voor leerlingen van rijscholen die met Drivolt werken.
 
 Je account krijg je van je rijschool. Heeft je rijschool nog geen Drivolt? Dan kun je met deze app nog niet inloggen.
 
@@ -151,10 +151,10 @@ Privacy: Drivolt processes data on behalf of your driving school, under the GDPR
 
 ## Student app — العربية (ar)
 
-**App name** (14)
+**App name** (15)
 
 ```
-Drivolt للطلاب
+Drivolt Student
 ```
 
 **Subtitle (Apple)** (22)
@@ -181,16 +181,16 @@ Drivolt للطلاب
 مدرسة القيادة في جيبك: احجز درسًا، شاهد تقدمك، وادفع ثمن دروسك.
 ```
 
-**What's new** (32)
+**What's new** (33)
 
 ```
-الإصدار الأول من Drivolt للطلاب.
+الإصدار الأول من Drivolt Student.
 ```
 
-**Description** (718)
+**Description** (719)
 
 ```
-Drivolt للطلاب هو تطبيق طلاب مدارس القيادة التي تعمل بنظام Drivolt.
+Drivolt Student هو تطبيق طلاب مدارس القيادة التي تعمل بنظام Drivolt.
 
 تحصل على حسابك من مدرسة القيادة. إذا كانت مدرستك لا تستخدم Drivolt بعد، فلن تستطيع تسجيل الدخول بهذا التطبيق.
 
@@ -212,14 +212,14 @@ Drivolt للطلاب هو تطبيق طلاب مدارس القيادة التي
 
 # Staff app (instructors, owners, admins)
 
-`com.drivolt.instructor`, opens `/instructor`; what each person sees depends on their role
+`com.drivolt.instructor`, opens `/instructor`; what each person sees depends on their role (a one-person school's owner has every permission)
 
 ## Staff app (instructors, owners, admins) — Nederlands (nl-NL) — main language
 
-**App name** (19)
+**App name** (18)
 
 ```
-Drivolt Instructeur
+Drivolt Instructor
 ```
 
 **Subtitle (Apple)** (26)
@@ -246,16 +246,16 @@ rijschool,rijinstructeur,lesplanning,agenda,CBR,examen,leerlingen,facturen,rijle
 Je hele rijschool op je telefoon: je dag, je leerlingen, examens en facturen. Voor instructeurs en rijschoolhouders.
 ```
 
-**What's new** (38)
+**What's new** (37)
 
 ```
-Eerste versie van Drivolt Instructeur.
+Eerste versie van Drivolt Instructor.
 ```
 
-**Description** (1097)
+**Description** (1132)
 
 ```
-Drivolt Instructeur is de app voor rijinstructeurs, rijschoolhouders en hun medewerkers. Wat je ziet hangt af van je account: een instructeur ziet zijn eigen lessen en leerlingen, een rijschoolhouder of beheerder ziet ook de hele rijschool.
+Drivolt Instructor is de app voor rijinstructeurs, rijschoolhouders en hun medewerkers. Wat je ziet hangt af van je account: een instructeur ziet zijn eigen lessen en leerlingen, een rijschoolhouder of beheerder ziet ook de hele rijschool.
 
 Je account krijg je van je rijschool.
 
@@ -273,7 +273,7 @@ VOOR RIJSCHOOLHOUDERS EN BEHEERDERS
 - CBR-examens plannen en de uitslag vastleggen
 - Facturen als PDF; betalen met contant, pin, overboeking of iDEAL
 - Leerlingen importeren uit Excel of je oude systeem
-- Werk je alleen? Dan staat alles in één scherm
+- Werk je alleen (eenmanszaak)? Dan heb je als eigenaar alle rechten, in één scherm
 
 De app werkt in het Nederlands, Engels en Arabisch.
 
@@ -318,7 +318,7 @@ Your whole driving school on your phone: your day, your students, tests and invo
 First release of Drivolt Instructor.
 ```
 
-**Description** (1064)
+**Description** (1090)
 
 ```
 Drivolt Instructor is the app for driving instructors, driving school owners and their staff. What you see depends on your account: an instructor sees their own lessons and students, an owner or admin also sees the whole school.
@@ -339,7 +339,7 @@ FOR OWNERS AND ADMINS
 - Plan driving tests (CBR) and record the result
 - PDF invoices; payment by cash, card, bank transfer or iDEAL
 - Import students from Excel or your old system
-- Working on your own? Everything is on one screen
+- Working on your own? As the owner you have every permission, on one screen
 
 The app works in Dutch, English and Arabic.
 
@@ -348,10 +348,10 @@ Privacy: Drivolt processes data on behalf of the driving school, under the GDPR.
 
 ## Staff app (instructors, owners, admins) — العربية (ar)
 
-**App name** (16)
+**App name** (18)
 
 ```
-Drivolt للمدربين
+Drivolt Instructor
 ```
 
 **Subtitle (Apple)** (19)
@@ -378,16 +378,16 @@ Drivolt للمدربين
 مدرسة القيادة كلها في هاتفك: يومك، طلابك، الامتحانات والفواتير. للمدربين وأصحاب المدارس.
 ```
 
-**What's new** (34)
+**What's new** (36)
 
 ```
-الإصدار الأول من Drivolt للمدربين.
+الإصدار الأول من Drivolt Instructor.
 ```
 
-**Description** (903)
+**Description** (930)
 
 ```
-Drivolt للمدربين هو تطبيق مدربي القيادة وأصحاب مدارس القيادة وموظفيها. ما تراه يعتمد على حسابك: المدرب يرى دروسه وطلابه، وصاحب المدرسة أو المسؤول يرى المدرسة كلها أيضًا.
+Drivolt Instructor هو تطبيق مدربي القيادة وأصحاب مدارس القيادة وموظفيها. ما تراه يعتمد على حسابك: المدرب يرى دروسه وطلابه، وصاحب المدرسة أو المسؤول يرى المدرسة كلها أيضًا.
 
 تحصل على حسابك من مدرسة القيادة.
 
@@ -405,7 +405,7 @@ Drivolt للمدربين هو تطبيق مدربي القيادة وأصحاب 
 - مواعيد امتحانات CBR وتسجيل النتيجة
 - فواتير PDF، والدفع نقدًا أو بالبطاقة أو بالتحويل أو iDEAL
 - استيراد الطلاب من Excel أو من نظامك القديم
-- تعمل وحدك؟ كل شيء في شاشة واحدة
+- تعمل وحدك؟ كصاحب المدرسة لديك كل الصلاحيات في شاشة واحدة
 
 التطبيق متوفر بالهولندية والإنجليزية والعربية.
 
