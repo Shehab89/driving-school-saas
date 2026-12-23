@@ -242,6 +242,8 @@ export async function bookLesson(tx: Tx, p: Principal, input: BookLessonInput): 
   const priceCents = manualPrice ? input.priceCents! : normalPrice;
   const createdBy = p.type === "user" ? p.actor.userId : null;
   // Insert; the exclusion constraints are the final, race-proof guard.
+  // Parallel bookings of the same time can also wait on each other's instructor, car and student
+  // checks in opposite order; Postgres then stops one of them with a deadlock. That one lost the race.
   const lesson = (await one<LessonRow>(
     tx,
     `INSERT INTO lessons (school_id, student_id, instructor_id, vehicle_id, start_time, end_time, status,
@@ -267,7 +269,12 @@ export async function bookLesson(tx: Tx, p: Principal, input: BookLessonInput): 
       kind?.id ?? null,
       kind?.name ?? null,
     ],
-  ))!;
+  ).catch((err: unknown) => {
+    if ((err as { code?: string })?.code === "40P01") {
+      throw new ConflictError("This time slot is no longer available. Please pick another one.", "slot_taken");
+    }
+    throw err;
+  }))!;
   if (student.status === "lead") {
     await tx.query(`UPDATE students SET status = 'active' WHERE id = $1`, [student.id]);
   }
