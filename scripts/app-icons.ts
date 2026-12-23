@@ -1,7 +1,7 @@
 /**
  * Writes the phone app icons (npm run app:icons) from the brand mark, so the
  * Android and iPhone apps match the web app icons.
- * - Android: android/app/src/<app>/res. An adaptive icon: the road "D" (foreground)
+ * - Android: android/app/src/<app>/res. An adaptive icon: the lightning bolt (foreground)
  *   on its brand tile colour (brand_tile in android/app/build.gradle).
  * - iPhone: ios/DriveDesk/Assets-<app>.xcassets. One opaque 1024px square (iOS rounds
  *   the corners itself) plus the launch screen colour.
@@ -9,21 +9,21 @@
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
-import { BRAND, R_PATH } from "../src/lib/brand";
+import { BRAND, MARK_COLORS, markShapes } from "../src/lib/brand";
 
 const apps = {
   // The store app (Google Play / App Store).
-  drivolt: { tile: BRAND.asphalt, road: BRAND.paper, lane: BRAND.amber },
-  student: { tile: BRAND.amber, road: BRAND.asphalt, lane: BRAND.paper },
-  instructor: { tile: BRAND.asphalt, road: BRAND.paper, lane: BRAND.amber },
-  school: { tile: BRAND.paper, road: BRAND.asphalt, lane: BRAND.amber },
+  drivolt: { tile: MARK_COLORS.instructor.tile, road: MARK_COLORS.instructor.bolt, lane: MARK_COLORS.instructor.lane },
+  student: { tile: MARK_COLORS.student.tile, road: MARK_COLORS.student.bolt, lane: MARK_COLORS.student.lane },
+  instructor: { tile: MARK_COLORS.instructor.tile, road: MARK_COLORS.instructor.bolt, lane: MARK_COLORS.instructor.lane },
+  school: { tile: MARK_COLORS.company.tile, road: MARK_COLORS.company.bolt, lane: MARK_COLORS.company.lane },
 } as const;
 // Adaptive icon foreground is 108dp; the visible tile is the middle 72dp, so the
 // 512-unit mark is drawn inside a 768-unit canvas (512 × 108/72), offset by 128.
 const densities = { mdpi: 108, hdpi: 162, xhdpi: 216, xxhdpi: 324, xxxhdpi: 432 } as const;
 
 function foreground(road: string, lane: string, tile?: string) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-128 -128 768 768">${tile ? `<rect x="-128" y="-128" width="768" height="768" fill="${tile}"/>` : ""}<path d="${R_PATH}" fill="none" stroke="${road}" stroke-width="72" stroke-linejoin="round" stroke-linecap="round"/><path d="${R_PATH}" fill="none" stroke="${lane}" stroke-width="12" stroke-linejoin="round" stroke-dasharray="30 26" stroke-dashoffset="8"/></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-128 -128 768 768">${tile ? `<rect x="-128" y="-128" width="768" height="768" fill="${tile}"/>` : ""}${markShapes(road, lane)}</svg>`;
 }
 
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});

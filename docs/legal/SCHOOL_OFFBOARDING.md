@@ -1,7 +1,7 @@
 # End of contract: returning and deleting a school's data
 
 GDPR art. 28(3)(g) and the processing agreement (art. 10): when a school stops, it gets all its
-data back and Rijvo deletes everything within **30 days**.
+data back and Drivolt deletes everything within **30 days**.
 
 ## Steps
 

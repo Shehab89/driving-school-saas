@@ -50,7 +50,7 @@ async function loginAction(app: LoginApp, fd: FormData) {
 }
 
 export function LoginForm({ app, t, locale, params }: { app: LoginApp; t: Translate; locale: Locale; params: Record<string, string> }) {
-  const appName = app === "portal" ? "Rijvo" : t(app === "student" ? "apps.student" : "apps.instructor");
+  const appName = app === "portal" ? "Drivolt" : t(app === "student" ? "apps.student" : "apps.instructor");
   return (
     <main className="container narrow" style={{ paddingTop: 32, maxWidth: 440 }}>
       <div className="spread" style={{ marginBottom: 28 }}>
@@ -97,7 +97,7 @@ export function LoginForm({ app, t, locale, params }: { app: LoginApp; t: Transl
       <div className="auth-apps">
         {app !== "student" && <Link href="/login/student"><Mark variant="student" size={30} />{t("apps.student")}</Link>}
         {app !== "instructor" && <Link href="/login/instructor"><Mark variant="instructor" size={30} />{t("apps.instructor")}</Link>}
-        {app !== "portal" && <Link href="/login"><Mark variant="company" size={30} />Rijvo</Link>}
+        {app !== "portal" && <Link href="/login"><Mark variant="company" size={30} />Drivolt</Link>}
       </div>
       <p className="small muted" style={{ textAlign: "center", marginTop: 20 }}><Link href="/privacy">{t("legal.privacy")}</Link></p>
     </main>

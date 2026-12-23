@@ -6,7 +6,7 @@ import { schoolBrand, schoolI18n } from "@/server/school";
 import { instructorBadge } from "./data";
 import { soloModeFor } from "@/server/services/solo";
 
-export const metadata: Metadata = { title: "Rijvo Instructor", manifest: "/instructor.webmanifest", appleWebApp: { title: "Rijvo Instructor", capable: true, statusBarStyle: "default" }, icons: { apple: "/app-icons/instructor-apple-touch.png", icon: "/app-icons/instructor-192.png" } };
+export const metadata: Metadata = { title: "Drivolt Instructor", manifest: "/instructor.webmanifest", appleWebApp: { title: "Drivolt Instructor", capable: true, statusBarStyle: "default" }, icons: { apple: "/app-icons/instructor-apple-touch.png", icon: "/app-icons/instructor-192.png" } };
 
 export default async function InstructorLayout({ children }: { children: React.ReactNode }) {
   const actor = await getActor();

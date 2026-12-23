@@ -31,7 +31,7 @@ Nothing here has been bought or configured. Prices were checked on 13 December 2
 
 ## 4. Domain and DNS checklist
 
-1. Register a domain (e.g. `rijvo.nl` — free on 20 Dec 2026; ≈ €10/year, approximate).
+1. Register a domain (e.g. `drivolt.nl` — free on 23 Dec 2026; ≈ €10/year, approximate).
 2. `app.<domain>` → CNAME to the Railway service domain (Railway shows it); Railway issues the HTTPS certificate automatically.
 3. Root `<domain>` → landing page (any static host) with redirect `www` → root.
 4. E-mail sending subdomain `mail.<domain>`: SPF, DKIM, return-path records from Resend; DMARC `_dmarc.<domain>` TXT `v=DMARC1; p=none; rua=mailto:…`, later `p=quarantine`.

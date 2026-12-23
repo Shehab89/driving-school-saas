@@ -10,7 +10,7 @@ export interface SchoolBrandView {
 }
 
 /**
- * Replaces the Rijvo amber with the school's own colour. Text on the
+ * Replaces the Drivolt amber with the school's own colour. Text on the
  * colour turns black or white, whichever reads better; in dark mode a very
  * dark school colour does not become the button colour (it would vanish).
  */
@@ -24,7 +24,7 @@ export function BrandStyle({ color }: { color: string | null | undefined }) {
   return <style>{css}</style>;
 }
 
-/** The school's logo when it has one, otherwise the Rijvo mark. */
+/** The school's logo when it has one, otherwise the Drivolt mark. */
 export function SchoolMark({ brand, size, variant, name }: { brand?: SchoolBrandView | null; size: number; variant?: MarkVariant; name: string }) {
   if (brand?.logo) {
     // eslint-disable-next-line @next/next/no-img-element
