@@ -64,7 +64,7 @@ async function tenantTables(tx: Tx) {
   return tables;
 }
 
-const README = (school: { name: string; slug: string }, at: Date, counts: Record<string, number>) => `Rijvo - export van alle gegevens / export of all data
+const README = (school: { name: string; slug: string }, at: Date, counts: Record<string, number>) => `Drivolt - export van alle gegevens / export of all data
 =========================================================
 
 School: ${school.name} (${school.slug})
@@ -72,7 +72,7 @@ Gemaakt op / created: ${at.toISOString()}
 
 NL
 --
-Dit bestand bevat alle gegevens die Rijvo voor uw rijschool bewaart:
+Dit bestand bevat alle gegevens die Drivolt voor uw rijschool bewaart:
 - map "data": per tabel een CSV-bestand (te openen in Excel of Numbers);
 - map "facturen": alle facturen als PDF (bewaar deze 7 jaar, fiscale bewaarplicht);
 - "logo": uw logo, als u er een had geupload.
@@ -81,7 +81,7 @@ Bewaar dit bestand veilig: het bevat persoonsgegevens van uw leerlingen en medew
 
 EN
 --
-This file holds all data Rijvo keeps for your driving school:
+This file holds all data Drivolt keeps for your driving school:
 - folder "data": one CSV file per table (opens in Excel or Numbers);
 - folder "facturen": every invoice as a PDF (keep these 7 years for the tax office);
 - "logo": your logo, if you uploaded one.
@@ -139,7 +139,7 @@ export async function exportSchoolData(tx: Tx, schoolId: string): Promise<{ file
   const at = new Date();
   files.unshift({ name: "LEESMIJ-README.txt", data: Buffer.from(README(school, at, counts), "utf8") });
   const day = at.toISOString().slice(0, 10);
-  return { fileName: `rijvo-${school.slug}-${day}.zip`, data: zip(files, at), counts };
+  return { fileName: `drivolt-${school.slug}-${day}.zip`, data: zip(files, at), counts };
 }
 
 /** Export for the platform admin: only once the school is closed (the owner can no longer sign in to do it). */

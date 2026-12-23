@@ -26,7 +26,7 @@ android {
             dimension "app"
             applicationId "nl.drivedesk.student"
             buildConfigField "String", "START_PATH", "\"/student\""
-            resValue "string", "app_name", "Rijvo Student"
+            resValue "string", "app_name", "Drivolt Student"
             resValue "color", "brand_tile", "#F5B000"
             resValue "color", "brand_bar", "#F5B000"
         }
@@ -34,15 +34,15 @@ android {
             dimension "app"
             applicationId "nl.drivedesk.instructor"
             buildConfigField "String", "START_PATH", "\"/instructor\""
-            resValue "string", "app_name", "Rijvo Instructor"
-            resValue "color", "brand_tile", "#16181D"
+            resValue "string", "app_name", "Drivolt Instructor"
+            resValue "color", "brand_tile", "#0B1B3F"
             resValue "color", "brand_bar", "#16181D"
         }
         school {
             dimension "app"
             applicationId "nl.drivedesk.school"
             buildConfigField "String", "START_PATH", "\"/admin\""
-            resValue "string", "app_name", "Rijvo School"
+            resValue "string", "app_name", "Drivolt School"
             resValue "color", "brand_tile", "#F6F7F8"
             resValue "color", "brand_bar", "#16181D"
         }

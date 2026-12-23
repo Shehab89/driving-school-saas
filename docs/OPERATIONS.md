@@ -1,6 +1,6 @@
 # Operations: deploy, roll back, back up, monitor
 
-This is the runbook for whoever operates Rijvo in production. The step-by-step
+This is the runbook for whoever operates Drivolt in production. The step-by-step
 first deployment is in [PILOT_DEPLOY.md](PILOT_DEPLOY.md); this document covers
 running it afterwards. Provider set-up (Stripe, Resend, WhatsApp, Claude) is in
 [PROVIDERS.md](PROVIDERS.md).

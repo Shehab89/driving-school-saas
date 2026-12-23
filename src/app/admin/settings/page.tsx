@@ -296,7 +296,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Sea
           {owner && (
             <div style={{ marginTop: 14 }}>
               <h3>{pt("All your school's data")}</h3>
-              <p className="small muted">{pt("Download everything Rijvo keeps for your school in one ZIP file: students, lessons, invoices (as PDF), payments and the rest, as files that open in Excel. Use it for your own records, or before you stop using Rijvo. When your contract ends, we delete all your school's data within 30 days.")}</p>
+              <p className="small muted">{pt("Download everything Drivolt keeps for your school in one ZIP file: students, lessons, invoices (as PDF), payments and the rest, as files that open in Excel. Use it for your own records, or before you stop using Drivolt. When your contract ends, we delete all your school's data within 30 days.")}</p>
               <a className="btn" href="/api/school/export">{pt("Download all data (ZIP)")}</a>
             </div>
           )}
@@ -322,9 +322,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Sea
         <fieldset className="field" style={{ border: 0, padding: 0, margin: "12px 0" }}>
           <legend style={{ fontWeight: 600, marginBottom: 6 }}>{pt("Colour")}</legend>
           <div className="swatches">
-            <label className="swatch" title={pt("Rijvo amber (default)")}>
+            <label className="swatch" title={pt("Drivolt amber (default)")}>
               <input type="radio" name="color" value="" defaultChecked={!brand.color} />
-              <span style={{ background: "#f5b000" }} aria-hidden /> <span className="sr-only">{pt("Rijvo amber (default)")}</span>
+              <span style={{ background: "#f5b000" }} aria-hidden /> <span className="sr-only">{pt("Drivolt amber (default)")}</span>
             </label>
             {BRAND_PRESETS.filter((c) => c !== "#f5b000").map((c) => (
               <label key={c} className="swatch" title={c}>

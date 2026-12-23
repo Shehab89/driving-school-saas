@@ -2,14 +2,14 @@
 
 > DRAFT for review. Based on GDPR art. 33–34 and the Autoriteit Persoonsgegevens (AP) guidance
 > on reporting data breaches (<https://autoriteitpersoonsgegevens.nl/themas/beveiliging/datalekken>).
-> Rijvo is the **processor**; each driving school is the **controller** and decides whether to
+> Drivolt is the **processor**; each driving school is the **controller** and decides whether to
 > report to the AP and to the people involved. Our promise in the processing agreement (art. 8):
 > tell the school **within 24 hours** of discovering a breach.
 
 ## What counts as a breach
 
 Any security incident in which personal data is lost, seen or changed by someone who should not,
-or becomes unavailable. Examples for Rijvo:
+or becomes unavailable. Examples for Drivolt:
 - a student or school sees another student's or school's data (isolation bug);
 - a leaked database password, API key or backup file;
 - an e-mail with lesson or invoice details sent to the wrong person in bulk;
@@ -18,7 +18,7 @@ or becomes unavailable. Examples for Rijvo:
 
 ## Who
 
-- **Decides and coordinates:** the Rijvo owner (Shehab) — contact on `PRIVACY_EMAIL`.
+- **Decides and coordinates:** the Drivolt owner (Shehab) — contact on `PRIVACY_EMAIL`.
 - **Backup person:** [name / phone], in case the owner cannot be reached for 12 hours.
 
 ## Steps
@@ -31,11 +31,11 @@ or becomes unavailable. Examples for Rijvo:
 | within 72 h of the school knowing | The **school** reports to the AP if the breach is likely to be a risk for people (<https://autoriteitpersoonsgegevens.nl/> → "Datalek melden"). Help the school with the facts. If the risk is high (e.g. passwords, addresses of minors, data that could be used for fraud), the school also tells the people involved; we can send that e-mail for the school from the app. |
 | after | **Fix and learn.** Fix the cause, add a test that would have caught it, and note in the register what changed. |
 
-Breaches about Rijvo's **own** data (school owners' accounts, our billing) we report to the AP ourselves, within 72 hours.
+Breaches about Drivolt's **own** data (school owners' accounts, our billing) we report to the AP ourselves, within 72 hours.
 
 ## Template e-mail to the school (NL)
 
-> Onderwerp: Melding beveiligingsincident Rijvo – [datum]
+> Onderwerp: Melding beveiligingsincident Drivolt – [datum]
 >
 > Beste [naam],
 >
@@ -49,7 +49,7 @@ Breaches about Rijvo's **own** data (school owners' accounts, our billing) we re
 >
 > Vragen? Bel [telefoon] of mail [e-mail].
 >
-> Met vriendelijke groet, [naam], Rijvo
+> Met vriendelijke groet, [naam], Drivolt
 
 ## Register (keep every incident, also the ones not reported)
 
