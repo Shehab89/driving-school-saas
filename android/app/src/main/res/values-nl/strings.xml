@@ -12,4 +12,6 @@
     <string name="download_started">Downloaden…</string>
     <string name="download_failed">Het downloaden kon niet starten.</string>
     <string name="no_app">Geen app op deze telefoon kan deze link openen.</string>
+    <string name="push_channel">Lesherinneringen</string>
+    <string name="push_channel_description">Herinneringen voor je rijlessen en wijzigingen daarin</string>
 </resources>

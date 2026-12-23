@@ -20,6 +20,9 @@ enum ServerAddress {
 
     static var startURL: URL? { current.isEmpty ? nil : URL(string: current + startPath) }
 
+    /// A page on our own server, e.g. "/student/lessons/…" from a tapped notification.
+    static func url(path: String) -> URL? { current.isEmpty ? nil : URL(string: current + path) }
+
     /// "app.school.nl" -> "https://app.school.nl"; keeps only scheme, host and port.
     static func normalise(_ raw: String) -> String? {
         var s = raw.trimmingCharacters(in: .whitespacesAndNewlines)

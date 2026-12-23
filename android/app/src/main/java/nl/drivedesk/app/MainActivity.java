@@ -40,6 +40,10 @@ public class MainActivity extends Activity {
     private static final String PREFS = "drivedesk";
     private static final String KEY_SERVER = "server_url";
     private static final int FILE_CHOOSER = 1;
+    private static final int ASK_NOTIFICATIONS = 2;
+    private static final String KEY_ASKED_NOTIFICATIONS = "asked_notifications";
+    /** Page to open, from a tapped push notification. */
+    static final String EXTRA_PATH = "path";
 
     private WebView web;
     private View offline;
@@ -63,7 +67,45 @@ public class MainActivity extends Activity {
         } else if (serverUrl().isEmpty()) {
             askServer(false);
         } else {
-            web.loadUrl(serverUrl() + BuildConfig.START_PATH);
+            web.loadUrl(serverUrl() + startPath(getIntent()));
+        }
+    }
+
+    /** A tapped notification opens its own page (only paths on our server). */
+    private static String startPath(Intent intent) {
+        String p = intent != null ? intent.getStringExtra(EXTRA_PATH) : null;
+        return p != null && p.startsWith("/") && !p.startsWith("//") ? p : BuildConfig.START_PATH;
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (intent.getStringExtra(EXTRA_PATH) != null && !serverUrl().isEmpty()) web.loadUrl(serverUrl() + startPath(intent));
+    }
+
+    /** After sign-in: ask once for notifications (Android 13+), then register this phone. */
+    private void afterSignedInPage(String url) {
+        if (!Push.configured()) return;
+        Uri u = Uri.parse(url);
+        String path = u.getPath() == null ? "" : u.getPath();
+        if (!isOwnServer(u) || path.startsWith("/login") || path.startsWith("/activate") || path.startsWith("/reset")
+                || path.startsWith("/forgot") || path.startsWith("/privacy") || path.startsWith("/account-deletion") || path.equals("/")) return;
+        SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        if (android.os.Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            if (prefs.getBoolean(KEY_ASKED_NOTIFICATIONS, false)) return;
+            prefs.edit().putBoolean(KEY_ASKED_NOTIFICATIONS, true).apply();
+            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, ASK_NOTIFICATIONS);
+            return;
+        }
+        Push.register(web, serverUrl());
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode == ASK_NOTIFICATIONS && results.length > 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            Push.register(web, serverUrl());
         }
     }
 
@@ -100,6 +142,7 @@ public class MainActivity extends Activity {
             public void onPageFinished(WebView view, String url) {
                 progress.setVisibility(View.GONE);
                 CookieManager.getInstance().flush();
+                afterSignedInPage(url);
             }
 
             @Override

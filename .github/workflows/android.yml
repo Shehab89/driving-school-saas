@@ -7,9 +7,18 @@ on:
   workflow_dispatch:
     inputs:
       server_url:
-        description: "Drivolt server address the apps open (e.g. https://app.drivolt.nl). Empty: the app asks on first start."
+        description: "Server address the apps open (e.g. https://app.drivolt.nl). Empty: the app asks on first start. Required for a store build."
         required: false
         default: ""
+      store_build:
+        description: "Also build the signed Google Play bundles (.aab) of the student and staff apps"
+        type: boolean
+        required: false
+        default: false
+      version_name:
+        description: "Version shown in the store (store build only)"
+        required: false
+        default: "1.0.0"
 
 permissions:
   contents: read
@@ -31,15 +40,17 @@ jobs:
           SERVER_URL: ${{ inputs.server_url || vars.DRIVEDESK_SERVER_URL }}
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon assembleDebug -PserverUrl="$SERVER_URL" -PversionCode="${{ github.run_number }}"
+          ./gradlew --no-daemon assembleDebug -PserverUrl="$SERVER_URL" -PversionCode="${{ github.run_number }}" \
+            -PfirebaseProjectId="${{ vars.FIREBASE_PROJECT_ID }}" -PfirebaseApiKey="${{ vars.FIREBASE_API_KEY }}" -PfirebaseSenderId="${{ vars.FIREBASE_SENDER_ID }}" \
+            -PfirebaseAppIdStudent="${{ vars.FIREBASE_APP_ID_STUDENT }}" -PfirebaseAppIdInstructor="${{ vars.FIREBASE_APP_ID_INSTRUCTOR }}" -PfirebaseAppIdSchool="${{ vars.FIREBASE_APP_ID_SCHOOL }}"
           mkdir -p ../apk
           for app in student instructor school; do
-            cp app/build/outputs/apk/$app/debug/app-$app-debug.apk ../apk/drivedesk-$app-test.apk
+            cp app/build/outputs/apk/$app/debug/app-$app-debug.apk ../apk/drivolt-$app-test.apk
           done
           ls -l ../apk
       - uses: actions/upload-artifact@v4
         with:
-          name: drivedesk-android-test-apks
+          name: drivolt-android-test-apks
           path: apk/*.apk
           retention-days: 30
 
@@ -53,7 +64,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: drivedesk-android-test-apks
+          name: drivolt-android-test-apks
           path: apk
       - name: Enable KVM
         run: |
@@ -67,4 +78,54 @@ jobs:
           target: google_apis
           disable-animations: true
           script: |
-            set -e; for app in student instructor school; do adb install -r apk/drivedesk-$app-test.apk; adb logcat -c; adb shell am start -W -n nl.drivedesk.$app.test/nl.drivedesk.app.MainActivity; found=; for i in $(seq 1 15); do sleep 3; if adb logcat -d | grep -q "FATAL EXCEPTION"; then adb logcat -d | grep -A20 "FATAL EXCEPTION"; exit 1; fi; if adb logcat -d -s DriveDesk:I | grep -q "server address dialog shown"; then found=1; break; fi; done; [ -n "$found" ] || { echo "setup screen missing for $app after 45s"; adb logcat -d | tail -50; exit 1; }; adb shell pidof nl.drivedesk.$app.test; echo "$app OK"; done
+            set -e; for app in student instructor school; do pkg=com.drivolt.$app.test; adb install -r apk/drivolt-$app-test.apk; adb logcat -c; adb shell am start -W -n $pkg/nl.drivedesk.app.MainActivity; found=; for i in $(seq 1 15); do sleep 3; if adb logcat -d | grep -q "FATAL EXCEPTION"; then adb logcat -d | grep -A20 "FATAL EXCEPTION"; exit 1; fi; if adb logcat -d -s DriveDesk:I | grep -q "server address dialog shown"; then found=1; break; fi; done; [ -n "$found" ] || { echo "setup screen missing for $app after 45s"; adb logcat -d | tail -50; exit 1; }; adb shell pidof $pkg; echo "$app OK"; done
+
+  # Google Play upload: signed Android App Bundles of the student app and the staff app. Runs only when
+  # started by hand with "store_build" ticked. Needs these repository secrets (see
+  # docs/store/RELEASE.md): ANDROID_UPLOAD_KEYSTORE_BASE64, ANDROID_UPLOAD_KEYSTORE_PASSWORD,
+  # ANDROID_UPLOAD_KEY_ALIAS, ANDROID_UPLOAD_KEY_PASSWORD. The bundle is then uploaded in
+  # Play Console (or by the play-upload step below once a service account is set up).
+  store-bundle:
+    if: github.event_name == 'workflow_dispatch' && inputs.store_build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Check the server address and signing secrets
+        env:
+          SERVER_URL: ${{ inputs.server_url || vars.DRIVEDESK_SERVER_URL }}
+          HAS_KEY: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 != '' }}
+        run: |
+          case "$SERVER_URL" in https://*) ;; *) echo "::error::Set server_url (or the DRIVEDESK_SERVER_URL variable) to the live https address"; exit 1;; esac
+          [ "$HAS_KEY" = true ] || { echo "::error::Upload key secrets missing (docs/store/RELEASE.md, step 'Android upload key')"; exit 1; }
+      - name: Build the signed bundle
+        working-directory: android
+        env:
+          SERVER_URL: ${{ inputs.server_url || vars.DRIVEDESK_SERVER_URL }}
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          DRIVEDESK_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          DRIVEDESK_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          DRIVEDESK_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+        run: |
+          export DRIVEDESK_KEYSTORE_FILE="$RUNNER_TEMP/upload.jks"
+          echo "$KEYSTORE_BASE64" | base64 -d > "$DRIVEDESK_KEYSTORE_FILE"
+          chmod +x gradlew
+          # versionCode must grow with every upload; the run number does that.
+          ./gradlew --no-daemon bundleStudentRelease bundleInstructorRelease -PserverUrl="$SERVER_URL" \
+            -PversionCode="$((100 + ${{ github.run_number }}))" -PversionName="${{ inputs.version_name }}" \
+            -PfirebaseProjectId="${{ vars.FIREBASE_PROJECT_ID }}" -PfirebaseApiKey="${{ vars.FIREBASE_API_KEY }}" -PfirebaseSenderId="${{ vars.FIREBASE_SENDER_ID }}" \
+            -PfirebaseAppIdStudent="${{ vars.FIREBASE_APP_ID_STUDENT }}" -PfirebaseAppIdInstructor="${{ vars.FIREBASE_APP_ID_INSTRUCTOR }}" -PfirebaseAppIdSchool="${{ vars.FIREBASE_APP_ID_SCHOOL }}"
+          rm -f "$DRIVEDESK_KEYSTORE_FILE"
+          mkdir -p ../store
+          cp app/build/outputs/bundle/studentRelease/app-student-release.aab ../store/drivolt-student-${{ inputs.version_name }}.aab
+          cp app/build/outputs/bundle/instructorRelease/app-instructor-release.aab ../store/drivolt-staff-${{ inputs.version_name }}.aab
+          ls -l ../store
+      - uses: actions/upload-artifact@v4
+        with:
+          name: drivolt-google-play-bundles
+          path: store/*.aab
+          retention-days: 90
