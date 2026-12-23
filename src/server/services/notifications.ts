@@ -1,5 +1,7 @@
 import { one, type Tx } from "@/lib/db";
 import { categoryOf, hasWhatsAppConsent, parseStudentPrefs, parseUserPrefs } from "./notification-prefs";
+import { PUSH_TYPES } from "../push/texts";
+import { hasPushDevice } from "../push/devices";
 
 export type NotificationType =
   | "student_welcome"
@@ -54,6 +56,27 @@ export interface EnqueueArgs {
  * no e-mail is sent; if the provider is down, the worker retries.
  */
 export async function enqueueNotification(tx: Tx, a: EnqueueArgs): Promise<string | null> {
+  const id = await enqueueMessages(tx, a);
+  if (a.schoolId && PUSH_TYPES.includes(a.type) && !a.channel?.startsWith("whatsapp")) await enqueuePush(tx, a);
+  return id;
+}
+
+/**
+ * Also to the phone app (push), for the lesson messages in PUSH_TYPES, when the
+ * recipient has the app with notifications allowed. On top of e-mail, not instead of it.
+ */
+async function enqueuePush(tx: Tx, a: EnqueueArgs) {
+  const userId = a.userId ?? (a.studentId ? (await one<{ user_id: string | null }>(tx, `SELECT user_id FROM students WHERE id = $1`, [a.studentId]))?.user_id : null);
+  if (!userId || !(await hasPushDevice(tx, userId))) return;
+  // The instructor's "lesson in 30 minutes" switch covers the push too.
+  if (a.type === "instructor_lesson_soon") {
+    const u = await one<{ notification_prefs: unknown }>(tx, `SELECT notification_prefs FROM users WHERE id = $1`, [userId]);
+    if (u && !parseUserPrefs(u.notification_prefs).lesson_soon) return;
+  }
+  await insertNotification(tx, { ...a, userId }, "push", userId, a.dedupeKey && `${a.dedupeKey}:push`);
+}
+
+async function enqueueMessages(tx: Tx, a: EnqueueArgs): Promise<string | null> {
   if (a.schoolId && INVOICE_ISSUING_TYPES.includes(a.type) && typeof a.payload?.invoice_id === "string") {
     await invoiceCopy(tx, a.schoolId, a.payload.invoice_id);
   }
@@ -88,7 +111,7 @@ export async function enqueueNotification(tx: Tx, a: EnqueueArgs): Promise<strin
   return insertNotification(tx, a, a.channel ?? "email", a.to, a.dedupeKey);
 }
 
-async function insertNotification(tx: Tx, a: EnqueueArgs, channel: "email" | "whatsapp", to: string | null | undefined, dedupeKey: string | undefined) {
+async function insertNotification(tx: Tx, a: EnqueueArgs, channel: "email" | "whatsapp" | "push", to: string | null | undefined, dedupeKey: string | undefined) {
   if (!to) return null; // recipient has no address on file
   const r = await tx.query<{ id: string }>(
     `INSERT INTO notifications (school_id, type, channel, to_address, recipient_student_id, recipient_user_id,
