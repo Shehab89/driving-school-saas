@@ -60,7 +60,7 @@ Railway (project with the current production environment):
    (the offline secret generator makes all six), `APP_URL` = the dev address, `PORT=3000`,
    `EMAIL_PROVIDER=console` (mail only goes to the log; a duplicated environment keeps
    `EMAIL_PROVIDER=resend` but not the sealed key, so the first send would fail).
-   Keep `DATABASE_OWNER_URL=${{Postgres.DATABASE_URL}}` (it points at dev's own Postgres);
+   Keep `DATABASE_OWNER_URL` as duplicated (its `${{drivedesk-db.…}}` references point at dev's own database);
    do not set `DATABASE_URL`. Stripe only test keys or none. Never copy real school data to dev.
 5. Put the dev address in `deploy/stages.json` (`dev_url`), and `https://app.drivolt.nl`
    in `production_url` once that is live.

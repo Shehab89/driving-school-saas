@@ -1,5 +1,5 @@
 {
   "_comment": "Addresses of the release stages, read by the pipeline (docs/RELEASE_PIPELINE.md). Fill dev_url once the Railway dev environment has a public address.",
-  "dev_url": "",
-  "production_url": ""
+  "dev_url": "https://drivedesk-dev.up.railway.app",
+  "production_url": "https://app.drivolt.nl"
 }
