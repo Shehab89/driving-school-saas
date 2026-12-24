@@ -1,6 +1,8 @@
 # Stage 3 of 3 (production) gate. On a pull request into production it is a
-# required check: the pull request must come from develop and its commit must
-# carry "pipeline/dev" = success. On a push to production it runs again; with
+# required check that the pull request comes from develop (the ruleset also
+# requires the commit status "pipeline/dev" = success). It must never wait for
+# the dev server: Railway's Wait for CI on dev waits for every run on the
+# commit, so a waiting check here would hold the dev deploy forever. On a push to production it runs again; with
 # Railway's "Wait for CI" on, a failure here stops the production deploy.
 name: Production gate
 on:
@@ -33,7 +35,7 @@ jobs:
             git checkout -q FETCH_HEAD -- scripts/pipeline
           fi
       - name: Check this code passed test and dev
-        timeout-minutes: 45
+        timeout-minutes: 5
         env:
           HEAD_REF: ${{ github.head_ref }}
         run: |

@@ -26,7 +26,7 @@ if it is red, press **Rollback** on the previous deploy in Railway.
 3. Try the change on the dev server yourself (the orange band on every page
    says it is the test server).
 4. Open a pull request **`develop` → `production`** and merge it when
-   `production-gate` is green (it waits up to 40 minutes for the dev stage).
+   `production-gate` and `pipeline/dev` are green (pipeline/dev turns green a few minutes after the dev deploy).
    Use "Create a merge commit", not squash or rebase: those change the commit
    and the gate then refuses it.
 5. Railway deploys `production`. "Production check" confirms the live server.
