@@ -5,17 +5,30 @@ import { portalTranslator, type PortalTranslate } from "@/i18n/portal";
 import { BrandStyle, SchoolMark, type SchoolBrandView } from "./school-brand";
 import { LanguageSwitcher } from "./language-switcher";
 import { PortalIcon, PortalNav, PortalTabs, type NavItem } from "./portal-nav";
+import { activeNotice } from "@/server/services/platform-settings";
 import { CommandButton, CommandPalette, type Command } from "./command-palette";
 
 type Group = { title: string; items: NavItem[] };
 
 function navFor(role: Role, pt: PortalTranslate, extra: NavItem[], whatsapp: boolean): Group[] {
   if (role === "saas_admin") {
-    return [{ title: "", items: [
-      { href: "/platform", label: pt("Schools"), icon: "schools" },
-      { href: "/platform/audit", label: pt("Audit log"), icon: "audit" },
-      { href: "/account", label: pt("Account"), icon: "account" },
-    ] }];
+    return [
+      { title: pt("Business"), items: [
+        { href: "/platform", label: pt("Overview"), icon: "dashboard" },
+        { href: "/platform/schools", label: pt("Schools"), icon: "schools" },
+        { href: "/platform/plans", label: pt("Plans & prices"), icon: "plans" },
+      ] },
+      { title: pt("Control"), items: [
+        { href: "/platform/team", label: pt("Platform team"), icon: "team" },
+        { href: "/platform/settings", label: pt("Platform settings"), icon: "settings" },
+        { href: "/platform/health", label: pt("System health"), icon: "health" },
+        { href: "/platform/audit", label: pt("Audit log"), icon: "audit" },
+      ] },
+      { title: pt("Me"), items: [
+        { href: "/account", label: pt("My account"), icon: "account" },
+        { href: "/account/two-factor", label: pt("Two-step sign-in"), icon: "shield" },
+      ] },
+    ];
   }
   const owner = role === "school_owner";
   const groups: Group[] = [
@@ -69,9 +82,11 @@ export async function Shell({ role, title, children, extraNav = [], solo = false
         { href: "/instructor/students", label: t("instructor.tabs.students"), icon: "students" },
         { href: "/instructor/money", label: t("instructor.tabs.money"), icon: "payments" },
       ]
-    : role === "saas_admin" ? groups[0]!.items.slice(0, 2) : groups[0]!.items.slice(0, 4);
+    : role === "saas_admin" ? [groups[0]!.items[0]!, groups[0]!.items[1]!, groups[1]!.items[2]!] : groups[0]!.items.slice(0, 4);
   const home = solo ? "/instructor" : "/";
   const isSchool = role !== "saas_admin";
+  // A notice from the people who run Drivolt (maintenance, news), set under Platform settings.
+  const notice = isSchool ? await activeNotice().catch(() => null) : null;
   const commands: Command[] = [
     ...(canBook ? [{ href: "/admin/lessons/new", label: pt("New lesson"), group: pt("Actions"), icon: "plus" }] : []),
     ...(isSchool && can(role, "students:write") ? [{ href: "/admin/students?new=1", label: pt("Add student"), group: pt("Actions"), icon: "students" }] : []),
@@ -130,7 +145,14 @@ export async function Shell({ role, title, children, extraNav = [], solo = false
         {footer}
       </div>
 
-      <main className="portal-main">{children}</main>
+      <main className="portal-main">
+        {notice && (
+          <div className={`platform-notice ${notice.tone}`} role="status">
+            <strong>Drivolt</strong> {notice.text}
+          </div>
+        )}
+        {children}
+      </main>
       <CommandPalette
         commands={commands}
         labels={{

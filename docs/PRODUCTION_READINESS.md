@@ -28,7 +28,7 @@ launch.
 | Encrypted per-school secrets, redacted logs, append-only audit log | ✅ |
 | GDPR export, erasure, retention | ✅ |
 | Data processing agreement, privacy notice, DPIA, records of processing | ⚖️ ([SECURITY_AND_PRIVACY.md](SECURITY_AND_PRIVACY.md)) |
-| Two-factor sign-in for owners and platform admins | ⬜ not built, recommended |
+| Two-factor sign-in for owners and platform admins | ✅ built (authenticator app + recovery codes); required for platform admins by default, for owners when switched on under /platform/settings |
 | Penetration test | ⬜ |
 
 ### Operations
@@ -72,7 +72,6 @@ launch.
 - Live e-mail, payments, WhatsApp and AI have never run against real accounts. All four are built and tested with signed sample traffic and fakes. Expect small fixes when connecting the real services, for example template wording that Meta rejects, or a Stripe setting.
 
 **Not built**
-- Two-factor authentication.
 - Single sign-on (Google/Microsoft). The database has columns for it, but there is no sign-in flow.
 - Stripe Connect onboarding from inside the app. School owners create or connect their Stripe account in Stripe and paste the account id.
 - Other payment providers (for example Mollie, which is common in the Netherlands) and other e-mail providers (for example Amazon SES). Both have a provider interface, so this is a contained addition.

@@ -160,7 +160,7 @@ Responsive role-based apps in EN/NL/AR (RTL), installable student and instructor
 | Data export, erasure, retention | ✅ |
 | GDPR documentation | ✅ draft, ⚖️ review ([SECURITY_AND_PRIVACY.md](SECURITY_AND_PRIVACY.md)) |
 | Dependency audit in CI | ✅ |
-| Two-factor authentication, penetration test | ❌ recommended before scaling ([PRODUCTION_READINESS.md](PRODUCTION_READINESS.md)) |
+| Two-factor authentication ✅; penetration test | ❌ recommended before scaling ([PRODUCTION_READINESS.md](PRODUCTION_READINESS.md)) |
 
 ## 9 Tests (14 mandatory scenarios)
 

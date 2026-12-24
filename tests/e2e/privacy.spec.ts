@@ -63,22 +63,22 @@ test("platform admin: a closed school's data is downloaded and then deleted for 
   )[0]!.id;
   await sql(`INSERT INTO school_settings (school_id) VALUES ($1)`, [id]);
   await login(page, "admin@platform.test");
-  await page.goto(`/platform/schools/${id}`);
+  await page.goto(`/platform/schools/${id}?tab=status`);
   await expect(page.locator("#end-of-contract")).toContainText("Closed since");
   const zip = await page.request.get(`/api/platform/schools/${id}/export`);
   expect(zip.status()).toBe(200);
   expect(zip.headers()["content-type"]).toBe("application/zip");
 
   await page.fill("#confirmSlug", "not-it");
-  await page.fill("#reason", "Contract ended, export sent");
+  await page.fill("#delReason", "Contract ended, export sent");
   await page.click("#end-of-contract button[type=submit]");
   await expect(page.locator(".flash.error")).toContainText("web address");
   expect(await sql(`SELECT 1 FROM schools WHERE id = $1`, [id])).toHaveLength(1);
 
   await page.fill("#confirmSlug", slug);
-  await page.fill("#reason", "Contract ended, export sent");
+  await page.fill("#delReason", "Contract ended, export sent");
   await page.click("#end-of-contract button[type=submit]");
-  await expect(page).toHaveURL(/\/platform(\?|$)/);
+  await expect(page).toHaveURL(/\/platform\/schools(\?|$)/);
   await expect(page.locator(".flash.ok")).toContainText("deleted");
   expect(await sql(`SELECT 1 FROM schools WHERE id = $1`, [id])).toHaveLength(0);
   expect(await sql(`SELECT 1 FROM school_deletions WHERE school_id = $1`, [id])).toHaveLength(1);

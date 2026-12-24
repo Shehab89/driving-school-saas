@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Flash, Shell, sp, type SearchParams } from "@/components/ui";
 import { PasswordForm } from "@/components/password-form";
@@ -55,6 +56,13 @@ export default async function AccountPage({ searchParams }: { searchParams: Sear
         </form>
       )}
       {feed !== undefined && <CalendarSyncCard url={feed} back="/account" t={translator(locale)} />}
+      <section className="card spread" style={{ gap: 12, flexWrap: "wrap" }}>
+        <div>
+          <h2 style={{ margin: 0 }}>{pt("Two-step sign-in")}</h2>
+          <div className="small muted">{actor.mfaEnabled ? pt("On: a code from your phone is asked after your password.") : pt("Off. Turn it on so a stolen password is not enough to get in.")}</div>
+        </div>
+        <Link className={`btn${actor.mfaEnabled ? "" : " primary"}`} href="/account/two-factor">{actor.mfaEnabled ? pt("Manage") : pt("Set up")}</Link>
+      </section>
       <PasswordForm t={translator(locale)} back="/account" />
       <p className="small muted"><a href="/privacy">{pt("Privacy statement")}</a></p>
       </div>

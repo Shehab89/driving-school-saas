@@ -7,7 +7,8 @@ import { LanguageSwitcher } from "@/components/language-switcher";
 import { Logo, Mark } from "@/components/brand";
 import { isLocale, type Locale, type Translate } from "@/i18n";
 import { getI18n, setLocaleCookie } from "@/i18n/server";
-import { createSession } from "@/server/auth/session";
+import { createMfaChallenge, createSession } from "@/server/auth/session";
+import { mfaStatus } from "@/server/services/mfa";
 import { login } from "@/server/services/auth";
 import { homePathFor, type Role } from "@/lib/rbac";
 import { str } from "@/server/web";
@@ -42,11 +43,21 @@ async function loginAction(app: LoginApp, fd: FormData) {
   if (allowed && !allowed.includes(result.role)) {
     redirect(flashUrl(self, "error", t(app === "student" ? "auth.wrongRoleStudent" : "auth.wrongRoleInstructor")));
   }
-  await createSession({ sub: result.userId, sid: result.schoolId, role: result.role, tv: result.tokenVersion });
   // Restore the language the user chose last time.
   if (isLocale(result.locale)) await setLocaleCookie(result.locale);
-  // School owners go through "/" so a one-person school lands in its single app.
-  redirect(app === "portal" ? (result.role === "school_owner" ? "/" : homePathFor(result.role)) : `/${app}`);
+  const claims = { sub: result.userId, sid: result.schoolId, role: result.role, tv: result.tokenVersion };
+  // Accounts with two-factor sign-in get their session only after the code (see /login/verify).
+  if ((await mfaStatus(result.userId)).enabled) {
+    await createMfaChallenge({ ...claims, app });
+    redirect("/login/verify");
+  }
+  await createSession(claims);
+  redirect(afterSignIn(app, result.role));
+}
+
+/** School owners go through "/" so a one-person school lands in its single app. */
+export function afterSignIn(app: string, role: Role): string {
+  return app === "portal" ? (role === "school_owner" ? "/" : homePathFor(role)) : `/${app}`;
 }
 
 export function LoginForm({ app, t, locale, params }: { app: LoginApp; t: Translate; locale: Locale; params: Record<string, string> }) {

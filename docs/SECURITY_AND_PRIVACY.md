@@ -64,7 +64,7 @@ Backups: an erased person remains in backups until they expire (30 days). See [O
 
 ## 5. Known gaps and recommendations
 
-- **Two-factor authentication** is not built. Recommended for school owners and platform admins before scaling beyond a pilot.
+- **Two-step sign-in (TOTP)**: owners, office staff and platform admins can turn on a code from an authenticator app (`/account/two-factor`), with ten single-use recovery codes. The secret is encrypted with `ENCRYPTION_KEY`; each code works once; five tries a minute. Required for platform admins by default and for owners when switched on in the platform settings. A platform admin can reset it for someone who lost their phone (with a reason, logged). Break-glass for the only admin: deploy once with `PLATFORM_ADMIN_RESET_2FA=1`.
 - **Penetration test:** none has been done. Commission one before handling many schools' data.
 - **DPIA:** a data protection impact assessment is advisable (students may be under 18, and the platform processes data for many schools at once). ⚖️
 - **Privacy notice, DPA template, cookie statement** (the app only sets functional cookies: session and language): to be written with a lawyer. ⚖️
