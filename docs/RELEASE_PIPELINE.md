@@ -54,10 +54,14 @@ Railway (project with the current production environment):
 2. Environments → New environment → name it exactly `dev` → Duplicate `production`.
 3. In `dev`: service branch `develop`, **Wait for CI** on, Networking → Generate domain.
    Do not add the custom domain.
-4. `dev` variables: set `APP_STAGE=dev`, `DEMO_SEED=1`, `SEED_PASSWORD` (new),
-   new `SESSION_SECRET`/`CRON_SECRET`/`APP_DB_PASSWORD`/`PLATFORM_DB_PASSWORD`,
-   `APP_URL` = the dev address; delete `EMAIL_PROVIDER` and `RESEND_API_KEY` (mail
-   then only goes to the log); Stripe only test keys or none. Never copy real school data to dev.
+4. `dev` variables: `APP_STAGE=dev`, `DEMO_SEED=1`, `SEED_PASSWORD` (10+ characters,
+   or the app refuses to start), new `SESSION_SECRET`, `ENCRYPTION_KEY`, `CRON_SECRET`
+   (32+ characters each), `APP_DB_PASSWORD`, `PLATFORM_DB_PASSWORD`, `PLATFORM_ADMIN_PASSWORD`
+   (the offline secret generator makes all six), `APP_URL` = the dev address, `PORT=3000`,
+   `EMAIL_PROVIDER=console` (mail only goes to the log; a duplicated environment keeps
+   `EMAIL_PROVIDER=resend` but not the sealed key, so the first send would fail).
+   Keep `DATABASE_OWNER_URL=${{Postgres.DATABASE_URL}}` (it points at dev's own Postgres);
+   do not set `DATABASE_URL`. Stripe only test keys or none. Never copy real school data to dev.
 5. Put the dev address in `deploy/stages.json` (`dev_url`), and `https://app.drivolt.nl`
    in `production_url` once that is live.
 
