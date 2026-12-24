@@ -1,9 +1,16 @@
-# Stage 3 of 3 (production) gate. On a pull request into production it is a
-# required check that the pull request comes from develop (the ruleset also
-# requires the commit status "pipeline/dev" = success). It must never wait for
-# the dev server: Railway's Wait for CI on dev waits for every run on the
-# commit, so a waiting check here would hold the dev deploy forever. On a push to production it runs again; with
-# Railway's "Wait for CI" on, a failure here stops the production deploy.
+# Stage 3 of 3 (production) gate.
+#
+# On a pull request into production it only checks that the pull request
+# comes from develop, inline and in seconds. It must never wait for the dev
+# server or depend on other files: this check runs on the develop commit
+# itself, and Railway's "Wait for CI" on the dev server waits for every
+# Actions run on that commit (and skips the deploy if one fails). The dev
+# stage is enforced by the commit status "pipeline/dev", which the production
+# ruleset requires.
+#
+# On a push to production it runs scripts/pipeline/production-gate.sh: the
+# pushed code must be exactly code that passed the dev stage. With Railway's
+# "Wait for CI" on production, a failure here stops the production deploy.
 name: Production gate
 on:
   pull_request:
@@ -19,28 +26,26 @@ permissions:
 jobs:
   production-gate:
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      # The gate script is taken from production as it was BEFORE this change
-      # (the pull request's base, or the commit before the push), so a change
-      # cannot loosen its own gate. First run ever: the commit itself.
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.base.sha || (github.event.before != '0000000000000000000000000000000000000000' && github.event.before) || github.sha }}
-      - name: Use this commit's gate script if production has none yet
-        run: |
-          if [ ! -x scripts/pipeline/production-gate.sh ]; then
-            git fetch -q --depth=1 origin ${{ github.sha }}
-            git checkout -q FETCH_HEAD -- scripts/pipeline
-          fi
-      - name: Check this code passed test and dev
-        timeout-minutes: 5
+      - name: Pull request comes from develop
+        if: github.event_name == 'pull_request'
         env:
           HEAD_REF: ${{ github.head_ref }}
         run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            scripts/pipeline/production-gate.sh pr "$HEAD_REF" "${{ github.event.pull_request.head.sha }}"
-          else
-            scripts/pipeline/production-gate.sh push "${{ github.sha }}"
+          if [ "$HEAD_REF" != "develop" ]; then
+            echo "::error::Production only takes changes from the develop branch (this pull request comes from '$HEAD_REF'). Merge into develop first, let it pass the dev server, then open develop -> production."
+            exit 1
           fi
+          echo "Source branch is develop. The required status pipeline/dev shows whether the dev stage passed."
+      # On a push, the gate script is taken from production as it was BEFORE
+      # the push, so a change cannot loosen its own gate.
+      - uses: actions/checkout@v4
+        if: github.event_name == 'push'
+        with:
+          ref: ${{ (github.event.before != '0000000000000000000000000000000000000000' && github.event.before) || github.sha }}
+      - name: Check this code passed test and dev
+        if: github.event_name == 'push'
+        run: scripts/pipeline/production-gate.sh push "${{ github.sha }}"
