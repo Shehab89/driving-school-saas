@@ -1,0 +1,66 @@
+# Release pipeline: test → dev → production
+
+Every change passes three stages. Nothing reaches the live server unless the
+exact same code passed the two stages before it.
+
+```
+feature branch ──PR──▶ develop ──(Railway "dev")──▶ PR develop → production ──(Railway "production")
+   stage 1: test          stage 2: dev                      stage 3: production
+```
+
+| Stage | Where | What must pass | Enforced by |
+|---|---|---|---|
+| 1. Test | GitHub Actions, on every pull request and push | type check, unit, integration (real Postgres), production build, browser tests (Playwright), dependency audit, Docker build (`ci.yml`: jobs `test`, `docker`) | ruleset on `develop` (required checks), Railway "Wait for CI" |
+| 2. Dev | Railway environment **dev**, deploys branch `develop`, own database with fictional demo data | the commit is deployed, migrations run on the dev database, the server reports that commit at `/api/health`, main pages answer (`dev-stage.yml`) → commit status `pipeline/dev` = success | the `pipeline/dev` status is required for production |
+| 3. Production | Railway environment **production**, deploys branch `production` | pull request comes from `develop`, its commit carries `pipeline/dev` = success; after merge the merge result must have the same code (same tree) as that commit (`production-gate.yml`) | ruleset on `production` (required checks), Railway "Wait for CI" skips the deploy if the gate fails |
+
+After each production deploy, `production-verify.yml` checks the live server
+runs the new commit (status `pipeline/production`). It cannot undo a deploy:
+if it is red, press **Rollback** on the previous deploy in Railway.
+
+## Day-to-day flow
+
+1. Work on a branch, open a pull request **into `develop`**. CI runs (stage 1).
+2. Merge it when green. Railway deploys `develop` to the dev server; the
+   "Dev stage" workflow smoke tests it and marks the commit.
+3. Try the change on the dev server yourself (the orange band on every page
+   says it is the test server).
+4. Open a pull request **`develop` → `production`** and merge it when
+   `production-gate` is green (it waits up to 40 minutes for the dev stage).
+   Use "Create a merge commit", not squash or rebase: those change the commit
+   and the gate then refuses it.
+5. Railway deploys `production`. "Production check" confirms the live server.
+
+Hotfix: the same path, only faster. There is no way around dev, on purpose.
+
+## Files
+
+- `.github/workflows/ci.yml` stage 1; `dev-stage.yml` stage 2;
+  `production-gate.yml` and `production-verify.yml` stage 3.
+- `scripts/pipeline/smoke.sh` the smoke test, `scripts/pipeline/production-gate.sh` the gate
+  (the gate always runs the version already on `production`, so a change cannot loosen its own gate).
+- `deploy/stages.json` the dev and production addresses.
+- `deploy/rulesets/*.json` the GitHub branch rules (Settings → Rules → Rulesets → New ruleset → Import a ruleset).
+- `/api/health` returns `commit` (Railway's `RAILWAY_GIT_COMMIT_SHA`) and `stage` (`APP_STAGE`).
+
+## One-time setup
+
+GitHub:
+1. Import `deploy/rulesets/develop.json` and `deploy/rulesets/production.json`.
+2. Settings → General → Default branch → `develop`.
+
+Railway (project with the current production environment):
+1. Production service → Settings → Source → branch `production`; turn on **Wait for CI**.
+2. Environments → New environment → name it exactly `dev` → Duplicate `production`.
+3. In `dev`: service branch `develop`, **Wait for CI** on, Networking → Generate domain.
+   Do not add the custom domain.
+4. `dev` variables: set `APP_STAGE=dev`, `DEMO_SEED=1`, `SEED_PASSWORD` (new),
+   new `SESSION_SECRET`/`CRON_SECRET`/`APP_DB_PASSWORD`/`PLATFORM_DB_PASSWORD`,
+   `APP_URL` = the dev address; delete `EMAIL_PROVIDER` and `RESEND_API_KEY` (mail
+   then only goes to the log); Stripe only test keys or none. Never copy real school data to dev.
+5. Put the dev address in `deploy/stages.json` (`dev_url`), and `https://app.drivolt.nl`
+   in `production_url` once that is live.
+
+Cost: the dev environment is a second app plus a second small Postgres, about
+$3–5 a month of Railway usage on top of production. Turning on "Serverless"
+(sleep when idle) for the dev app lowers that.
