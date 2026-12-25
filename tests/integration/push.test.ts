@@ -4,7 +4,10 @@ import { ConsoleEmailProvider, setEmailProvider } from "@/server/email/provider"
 import { deliverNotifications, scheduleSoonReminders } from "@/server/jobs";
 import { bookLesson } from "@/server/services/lessons";
 import { registerPushDevice, removePushDevice } from "@/server/push/devices";
-import { ConsolePushProvider, setPushProvider } from "@/server/push/providers";
+import { createECDH, randomBytes } from "node:crypto";
+import webpush from "web-push";
+import { pushDeviceInput } from "@/server/push/devices";
+import { ConsolePushProvider, LivePushProvider, setPushProvider } from "@/server/push/providers";
 import { pushText } from "@/server/push/texts";
 import { createFixture, setLessonTime, slotAt, type Fixture } from "./helpers";
 
@@ -21,10 +24,10 @@ async function deliver() {
   return push;
 }
 
-async function lessonInMinutes(day: number, minutes: number) {
-  const lesson = await withTenant(f.schoolId, (tx) => bookLesson(tx, f.owner, { studentId: f.studentId, slot: slotAt(f, day, 9), bookedVia: "staff" }));
+async function lessonInMinutes(day: number, minutes: number, fx: Fixture = f) {
+  const lesson = await withTenant(fx.schoolId, (tx) => bookLesson(tx, fx.owner, { studentId: fx.studentId, slot: slotAt(fx, day, 9), bookedVia: "staff" }));
   const start = new Date(Date.now() + minutes * 60_000);
-  await setLessonTime(f, lesson.id, start, new Date(start.getTime() + 8 * 60_000));
+  await setLessonTime(fx, lesson.id, start, new Date(start.getTime() + 8 * 60_000));
   return lesson.id;
 }
 
@@ -81,6 +84,64 @@ describe("phone push notifications", () => {
     expect(await withTenant(other.schoolId, (tx) => many(tx, `SELECT 1 FROM push_devices`))).toHaveLength(0);
     // Another school's user cannot be attached to this school's row.
     await expect(withTenant(f.schoolId, (tx) => registerPushDevice(tx, other.studentActor, { platform: "android", appId: "com.drivolt.student", token: "x".repeat(20) }))).rejects.toThrow();
+  });
+});
+
+describe("browser push (the web versions of the apps)", () => {
+  const endpoint = `https://fcm.googleapis.com/fcm/send/web-${Date.now()}`;
+  // A browser's subscription keys: a P-256 public key and a 16-byte secret.
+  const ecdh = createECDH("prime256v1");
+  const keys = { p256dh: ecdh.generateKeys().toString("base64url"), auth: randomBytes(16).toString("base64url") };
+
+  it("only accept an https push address with its keys", () => {
+    expect(pushDeviceInput.safeParse({ platform: "web", appId: "web.student", endpoint, keys }).success).toBe(true);
+    expect(pushDeviceInput.safeParse({ platform: "web", appId: "web.student", endpoint: "http://evil.test/x", keys }).success).toBe(false);
+    expect(pushDeviceInput.safeParse({ platform: "web", appId: "web.student", endpoint }).success).toBe(false);
+    expect(pushDeviceInput.safeParse({ platform: "web", appId: "com.drivolt.student", endpoint, keys }).success).toBe(false);
+  });
+
+  it("reach the student's browser with the reminder", async () => {
+    const input = pushDeviceInput.parse({ platform: "web", appId: "web.student", endpoint, keys });
+    // The other school: this school's instructor is already busy in the next half hour.
+    await withTenant(other.schoolId, (tx) => registerPushDevice(tx, other.studentActor, input));
+    const id = await lessonInMinutes(2, 10, other);
+    await scheduleSoonReminders();
+    const push = await deliver();
+    const sent = push.sent.find((p) => p.target.token === endpoint)!;
+    expect(sent.target).toMatchObject({ platform: "web", appId: "web.student", webKeys: keys });
+    expect(sent.msg.path).toBe(`/student/lessons/${id}`);
+    await withTenant(other.schoolId, (tx) => removePushDevice(tx, other.studentActor, endpoint));
+  });
+
+  it("send an encrypted Web Push message, and forget a browser the push service no longer knows", async () => {
+    const vapid = webpush.generateVAPIDKeys();
+    process.env.VAPID_PUBLIC_KEY = vapid.publicKey;
+    process.env.VAPID_PRIVATE_KEY = vapid.privateKey;
+    try {
+      const sent: ReturnType<typeof webpush.generateRequestDetails>[] = [];
+      let status = 201;
+      const live = new LivePushProvider();
+      // Instead of the network: build the real request (encryption + VAPID signature) and answer with `status`.
+      live.webSend = async (sub, payload, options) => {
+        sent.push(webpush.generateRequestDetails(sub, payload ?? undefined, options));
+        if (status >= 400) throw Object.assign(new Error("push service"), { statusCode: status, body: "" });
+        return { statusCode: status, body: "", headers: {} };
+      };
+      const target = { platform: "web" as const, appId: "web.student", token: endpoint, apnsEnv: null, webKeys: keys };
+      const msg = { title: "ABC", body: "Je rijles begint om 09:30", path: "/student/lessons/L1", tag: "lesson_starting_soon:L1" };
+      expect(await live.send(target, msg)).toBe("ok");
+      expect(sent[0]!.endpoint).toBe(endpoint);
+      expect(sent[0]!.headers.Authorization).toMatch(/^vapid t=.+, k=/);
+      expect(sent[0]!.headers["Content-Encoding"]).toBe("aes128gcm");
+      expect(sent[0]!.headers.Topic).toBe("lesson_starting_soonL1");
+      expect((sent[0]!.body as Buffer).length).toBeGreaterThan(50);
+      expect((sent[0]!.body as Buffer).toString("utf8")).not.toContain("09:30");
+      status = 410;
+      expect(await live.send(target, msg)).toBe("gone");
+    } finally {
+      delete process.env.VAPID_PUBLIC_KEY;
+      delete process.env.VAPID_PRIVATE_KEY;
+    }
   });
 });
 

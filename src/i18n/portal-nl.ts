@@ -255,6 +255,7 @@ const nl: Record<string, string> = {
   "Motorcycle": "Motor",
   "My account": "Mijn account",
   "My calendar": "Mijn agenda",
+  "Instructor app": "Instructeur-app",
   "My lesson prices include VAT": "Mijn lesprijzen zijn inclusief btw",
   "Name": "Naam",
   "Needs a person": "Medewerker nodig",
