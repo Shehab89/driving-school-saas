@@ -40,7 +40,10 @@ test.describe("browser versions of the apps", () => {
     await expect(page).toHaveURL(/\/instructor$/);
   });
 
-  test("the student app offers lesson reminders, and a browser's push address is forgotten on sign-out", async ({ page }) => {
+  test("the student app offers lesson reminders, and a browser's push address is forgotten on sign-out", async ({ page, context }) => {
+    // Chrome's headless shell (used in CI) always reports notifications as "denied"; a phone
+    // browser that was never asked reports "default".
+    await context.addInitScript(() => Object.defineProperty(Notification, "permission", { get: () => "default" }));
     await login(page, "anna@abc.test", "student");
     await page.goto("/student");
     await expect(page.getByTestId("web-app-card")).toBeVisible();
