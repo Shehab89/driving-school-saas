@@ -1,4 +1,5 @@
 import { execFileSync, spawn } from "node:child_process";
+import webpush from "web-push";
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, openSync } from "node:fs";
 import path from "node:path";
@@ -28,6 +29,11 @@ export default async function globalSetup() {
     CRON_SECRET: randomBytes(16).toString("hex"),
     // Specs trigger jobs themselves via /api/cron/tick.
     INTERNAL_SCHEDULER: "0",
+    // Browser push (the web versions of the apps): a key pair for this run only.
+    ...(() => {
+      const k = webpush.generateVAPIDKeys();
+      return { VAPID_PUBLIC_KEY: k.publicKey, VAPID_PRIVATE_KEY: k.privateKey };
+    })(),
   };
   try {
     execFileSync(path.join(root, "node_modules/.bin/tsx"), ["scripts/seed.ts"], { cwd: root, env, stdio: "pipe" });

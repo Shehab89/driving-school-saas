@@ -1,13 +1,29 @@
 import { connect, type ClientHttp2Session } from "node:http2";
 import { importPKCS8, SignJWT } from "jose";
+import webpush from "web-push";
 import { log } from "@/lib/log";
 
 /** One device to send to. */
 export interface PushTarget {
-  platform: "android" | "ios";
+  platform: "android" | "ios" | "web";
   appId: string;
+  /** For "web": the browser's push endpoint URL. */
   token: string;
   apnsEnv: "sandbox" | "production" | null;
+  webKeys?: { p256dh: string; auth: string } | null;
+}
+
+/** Contact for the push services: VAPID_SUBJECT, else the app's https address. */
+function vapidSubject() {
+  const set = process.env.VAPID_SUBJECT?.trim();
+  if (set) return set;
+  const app = process.env.APP_URL ?? "";
+  return app.startsWith("https://") ? app : "https://drivolt.nl";
+}
+
+/** The VAPID public key the browser needs to subscribe; null when web push is not set up. */
+export function webPushPublicKey(): string | null {
+  return process.env.VAPID_PUBLIC_KEY?.trim() || null;
 }
 export interface PushMessage {
   title: string;
@@ -50,9 +66,35 @@ export class LivePushProvider implements PushProvider {
   private apple: { jwt: string; made: number } | null = null;
   private h2: Partial<Record<"sandbox" | "production", ClientHttp2Session>> = {};
   private warned = new Set<string>();
+  /** Sends one Web Push request; replaced in tests. */
+  webSend: typeof webpush.sendNotification = (sub, payload, options) => webpush.sendNotification(sub, payload, options);
 
   async send(target: PushTarget, msg: PushMessage): Promise<PushResult> {
+    if (target.platform === "web") return this.web(target, msg);
     return target.platform === "android" ? this.fcm(target, msg) : this.apns(target, msg);
+  }
+
+  // ---- Browsers: Web Push (free, no account; keys made with `npx web-push generate-vapid-keys`) ----
+  private async web(target: PushTarget, msg: PushMessage): Promise<PushResult> {
+    const pub = webPushPublicKey(), priv = process.env.VAPID_PRIVATE_KEY?.trim();
+    if (!pub || !priv || !target.webKeys) return this.skip("browser (VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY)");
+    try {
+      await this.webSend(
+        { endpoint: target.token, keys: target.webKeys },
+        JSON.stringify({ title: msg.title, body: msg.body, path: msg.path, tag: msg.tag, app: target.appId.replace(/^web\./, "") }),
+        {
+          vapidDetails: { subject: vapidSubject(), publicKey: pub, privateKey: priv },
+          TTL: 3600,
+          urgency: "high",
+          topic: msg.tag.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 32),
+        },
+      );
+      return "ok";
+    } catch (err) {
+      const status = (err as { statusCode?: number }).statusCode;
+      if (status === 404 || status === 410) return "gone";
+      throw new Error(`webpush ${status ?? ""}: ${String((err as { body?: string }).body ?? err).slice(0, 300)}`);
+    }
   }
 
   private skip(what: string): PushResult {

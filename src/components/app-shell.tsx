@@ -2,10 +2,14 @@ import Link from "next/link";
 import type { Translate } from "@/i18n";
 import { BrandStyle, SchoolMark, type SchoolBrandView } from "./school-brand";
 import { TabBar } from "./tab-bar";
+import { WebAppCard } from "./web-app-card";
+import { webPushPublicKey } from "@/server/push/providers";
+
+const WEBAPP_KEYS = ["installTitle", "installBody", "installButton", "iosSteps", "iosPushNote", "pushTitle", "pushBody", "pushButton", "pushOn", "pushOff", "pushBlocked", "pushFailed", "later"] as const;
 
 export type AppKind = "student" | "instructor";
 
-export const TABS: Record<AppKind | "solo", Array<{ key: string; href: string }>> = {
+export const TABS: Record<AppKind | "solo" | "staff", Array<{ key: string; href: string }>> = {
   student: [
     { key: "home", href: "/student" },
     { key: "lessons", href: "/student/lessons" },
@@ -19,6 +23,15 @@ export const TABS: Record<AppKind | "solo", Array<{ key: string; href: string }>
     { key: "students", href: "/instructor/students" },
     { key: "feedback", href: "/instructor/feedback" },
     { key: "availability", href: "/instructor/availability" },
+  ],
+  // Owner or admin of a school with a team: the instructor app plus a "School" tab
+  // with what their role may manage (working hours move into that tab).
+  staff: [
+    { key: "today", href: "/instructor" },
+    { key: "calendar", href: "/instructor/calendar" },
+    { key: "students", href: "/instructor/students" },
+    { key: "feedback", href: "/instructor/feedback" },
+    { key: "school", href: "/instructor/school" },
   ],
   // One-person school: the owner's single app ("My school").
   solo: [
@@ -36,6 +49,7 @@ export function AppShell({
   userInitial,
   badges = {},
   solo = false,
+  staff = false,
   brand,
   t,
   children,
@@ -45,6 +59,8 @@ export function AppShell({
   app: AppKind;
   /** Owner of a one-person school: one app with Today / Students / Money / More. */
   solo?: boolean;
+  /** Owner/admin of a school with a team (not solo): adds the "School" tab. */
+  staff?: boolean;
   schoolName: string;
   userInitial: string;
   /** Tabs that should show a "new" dot. */
@@ -53,7 +69,7 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   const appLabel = t(solo ? "apps.mySchool" : app === "student" ? "apps.student" : "apps.instructor");
-  const tabs = solo ? TABS.solo : TABS[app];
+  const tabs = solo ? TABS.solo : staff && app === "instructor" ? TABS.staff : TABS[app];
   return (
     <>
       <BrandStyle color={brand?.color} />
@@ -71,7 +87,15 @@ export function AppShell({
         label={appLabel}
         tabs={tabs.map((tab) => ({ ...tab, label: t(`${app}.tabs.${tab.key}` as Parameters<Translate>[0]), dot: Boolean(badges[tab.key]) }))}
       />
-      <main className="app-main">{children}</main>
+      <main className="app-main">
+        <WebAppCard
+          app={app}
+          appName={app === "student" ? "Drivolt Student" : "Drivolt Instructor"}
+          vapidKey={webPushPublicKey()}
+          texts={Object.fromEntries(WEBAPP_KEYS.map((k) => [k, t(`webapp.${k}`)])) as Record<(typeof WEBAPP_KEYS)[number], string>}
+        />
+        {children}
+      </main>
     </>
   );
 }

@@ -255,6 +255,7 @@ const ar: Record<string, string> = {
   "Motorcycle": "دراجة نارية",
   "My account": "حسابي",
   "My calendar": "تقويمي",
+  "Instructor app": "تطبيق المدرب",
   "My lesson prices include VAT": "أسعار دروسي تشمل الضريبة",
   "Name": "الاسم",
   "Needs a person": "تحتاج إلى موظف",

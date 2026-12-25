@@ -16,6 +16,8 @@ export function middleware(req: NextRequest) {
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
     `connect-src 'self'${dev ? " ws:" : ""}`,
+    // The browser versions' service worker (/sw.js) shows lesson reminders.
+    "worker-src 'self'",
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",
@@ -35,7 +37,7 @@ export const config = {
   // Pages only: skip static assets, icons and machine endpoints (webhooks, cron, health).
   matcher: [
     {
-      source: "/((?!api/|_next/static|_next/image|favicon.ico|icon.svg|icons/|app-icons/|brand/|.*\\.webmanifest).*)",
+      source: "/((?!api/|_next/static|_next/image|favicon.ico|icon.svg|icons/|app-icons/|brand/|sw\\.js|.*\\.webmanifest).*)",
       missing: [{ type: "header", key: "next-router-prefetch" }],
     },
   ],
