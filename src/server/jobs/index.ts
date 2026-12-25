@@ -156,7 +156,7 @@ async function sendPush(n: NotificationRow): Promise<Outcome> {
   const provider = getPushProvider();
   let delivered = 0;
   for (const d of devices) {
-    const r = await provider.send({ platform: d.platform, appId: d.app_id, token: d.token, apnsEnv: d.apns_env }, { ...text, tag: `${n.type}:${n.lesson_id ?? n.id}` });
+    const r = await provider.send({ platform: d.platform, appId: d.app_id, token: d.token, apnsEnv: d.apns_env, webKeys: d.web_keys }, { ...text, tag: `${n.type}:${n.lesson_id ?? n.id}` });
     if (r === "gone") await withTenant(n.school_id, (tx) => tx.query(`DELETE FROM push_devices WHERE id = $1`, [d.id]));
     else delivered++;
   }

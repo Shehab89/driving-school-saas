@@ -1,0 +1,51 @@
+# Stage 3 of 3 (production) gate.
+#
+# On a pull request into production it only checks that the pull request
+# comes from develop, inline and in seconds. It must never wait for the dev
+# server or depend on other files: this check runs on the develop commit
+# itself, and Railway's "Wait for CI" on the dev server waits for every
+# Actions run on that commit (and skips the deploy if one fails). The dev
+# stage is enforced by the commit status "pipeline/dev", which the production
+# ruleset requires.
+#
+# On a push to production it runs scripts/pipeline/production-gate.sh: the
+# pushed code must be exactly code that passed the dev stage. With Railway's
+# "Wait for CI" on production, a failure here stops the production deploy.
+name: Production gate
+on:
+  pull_request:
+    branches: [production]
+    types: [opened, synchronize, reopened, edited]
+  push:
+    branches: [production]
+
+permissions:
+  contents: read
+  statuses: read
+
+jobs:
+  production-gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Pull request comes from develop
+        if: github.event_name == 'pull_request'
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          if [ "$HEAD_REF" != "develop" ]; then
+            echo "::error::Production only takes changes from the develop branch (this pull request comes from '$HEAD_REF'). Merge into develop first, let it pass the dev server, then open develop -> production."
+            exit 1
+          fi
+          echo "Source branch is develop. The required status pipeline/dev shows whether the dev stage passed."
+      # On a push, the gate script is taken from production as it was BEFORE
+      # the push, so a change cannot loosen its own gate.
+      - uses: actions/checkout@v4
+        if: github.event_name == 'push'
+        with:
+          ref: ${{ (github.event.before != '0000000000000000000000000000000000000000' && github.event.before) || github.sha }}
+      - name: Check this code passed test and dev
+        if: github.event_name == 'push'
+        run: scripts/pipeline/production-gate.sh push "${{ github.sha }}"
