@@ -1,7 +1,13 @@
 name: CI
+# Stage 1 (test). Runs on every push and on pull requests. Pull requests into
+# production are left out on purpose: their head is the develop commit, which
+# the push to develop already tested (required checks match by commit), and
+# a second run on the same commit only doubles the chance that a runner
+# hiccup marks it red, which makes Railway's Wait for CI skip the dev deploy.
 on:
   push:
   pull_request:
+    branches-ignore: [production]
 
 jobs:
   test:

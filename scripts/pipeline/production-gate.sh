@@ -17,26 +17,21 @@ dev_passed() { # commit status pipeline/dev on $1 is success
   echo "pipeline/dev on ${1:0:8}: $state"
   [ "$state" = "success" ]
 }
-wait_for_dev() { # a pull request opened right after merging into develop: wait for the dev stage
-  local sha="$1" deadline=$(( $(date +%s) + ${GATE_WAIT_SECONDS:-2400} )) state
-  while :; do
-    state=$(dev_state "$sha"); echo "pipeline/dev on ${sha:0:8}: $state"
-    [ "$state" = "success" ] && return 0
-    [ "$state" = "failure" ] || [ "$state" = "error" ] && return 1
-    [ "$(date +%s)" -ge "$deadline" ] && return 1
-    sleep 30
-  done
-}
 tree_of() { gh api "repos/$REPO/git/commits/$1" --jq '.tree.sha'; }
 
 case "$1" in
   pr)
-    head_ref="$2"; sha="$3"
+    # Only the source branch is checked here. This check runs on the develop
+    # commit itself, and Railway's "Wait for CI" on the dev server waits for
+    # every Actions run on that commit, so waiting here for the dev stage
+    # would deadlock. The dev stage is enforced by the required commit status
+    # "pipeline/dev" in the production ruleset, and again on push below.
+    head_ref="$2"
     if [ "$head_ref" != "develop" ]; then
       echo "::error::Production only takes changes from the develop branch (this pull request comes from '$head_ref'). Merge into develop first, let it pass the dev server, then open develop -> production."
       exit 1
     fi
-    wait_for_dev "$sha" || { echo "::error::Commit ${sha:0:8} has not passed the dev stage yet. Wait for the 'Dev stage' workflow to finish on the dev server, then re-run this check."; exit 1; }
+    echo "Source branch is develop. The required status pipeline/dev shows whether the dev stage passed."
     ;;
   push)
     sha="$2"

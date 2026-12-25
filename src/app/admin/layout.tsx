@@ -12,7 +12,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const school = await schoolHeader(actor.schoolId);
   const solo = await soloModeFor(actor);
   return (
-    <Shell role={actor.role} title={school.name} solo={solo} brand={await schoolBrand(actor.schoolId)} extraNav={actor.instructorId ? [["/instructor", "My calendar"]] : []}>
+    <Shell role={actor.role} title={school.name} solo={solo} brand={await schoolBrand(actor.schoolId)} extraNav={actor.instructorId ? [["/instructor", "My calendar"]] : [["/instructor/school", "Instructor app"]]}>
       {children}
     </Shell>
   );

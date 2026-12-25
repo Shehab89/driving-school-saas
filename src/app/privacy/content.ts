@@ -5,7 +5,7 @@
  */
 import type { Locale } from "@/i18n";
 
-export const VERSION = "2026-12-23";
+export const VERSION = "2026-12-25";
 
 export type Section = { id: string; title: string; body: Array<string | string[]> };
 export type PrivacyText = {
@@ -47,7 +47,7 @@ const en: PrivacyText = {
           "invoices, payments and lesson credit",
           "e-mails and messages the app sent you, and when you signed in",
           "a log of important actions (for example who changed a lesson), for security",
-          "if you use the phone app and allow notifications: the push address of the app on your phone, to send lesson reminders. It is removed when you sign out or remove the app",
+          "if you turn on notifications in the phone app or in your browser: the push address of the app or browser on your phone, to send lesson reminders. It is removed when you sign out, turn reminders off or remove the app",
         ],
         "We do not ask for health data, your citizen service number (BSN) or ID documents, and we do not track your location (no GPS). Instructors are asked not to write health information in notes.",
       ],
@@ -74,7 +74,7 @@ const en: PrivacyText = {
           "Railway: hosting of the app and database, in a data centre in the EU",
           "Resend: delivery of e-mails (US company; data transfer under the EU-US Data Privacy Framework or standard contractual clauses)",
           "Stripe: only if your school takes online payments. Stripe is also itself responsible for payment data",
-          "Google (Firebase Cloud Messaging) and Apple (Apple Push Notification service): only if you allow notifications in the phone app; they deliver the reminder text to your phone",
+          "Google (Firebase Cloud Messaging) and Apple (Apple Push Notification service): only if you allow notifications in the phone app; they deliver the reminder text to your phone. In a browser, the push service of your browser's maker (Google for Chrome, Apple for Safari, Mozilla for Firefox) does this, and the text is encrypted so that only your browser can read it",
           "PDOK (Dutch government): finding an address you type in, to plan travel time between lessons. Only the address is sent",
         ],
         "Your driving school and its instructors see the data of their own school only. Other schools cannot see it.",
@@ -113,7 +113,7 @@ const en: PrivacyText = {
       id: "cookies",
       title: "Cookies",
       body: [
-        "The app uses only two cookies that it needs to work: dsa_session keeps you signed in (at most 14 days) and lang remembers your language (1 year). In the phone apps a third one, push_token, lets the server stop notifications to that phone when you sign out. There are no analytics, advertising or tracking cookies and no cookies of other companies, so you are not asked for cookie consent.",
+        "The app uses only two cookies that it needs to work: dsa_session keeps you signed in (at most 14 days) and lang remembers your language (1 year). If you turn on notifications (in the phone app or the browser), a third one, push_token, lets the server stop notifications to that phone when you sign out. There are no analytics, advertising or tracking cookies and no cookies of other companies, so you are not asked for cookie consent.",
       ],
     },
     {
@@ -155,7 +155,7 @@ const nl: PrivacyText = {
           "facturen, betalingen en lestegoed",
           "e-mails en berichten die de app je stuurde, en wanneer je inlogde",
           "een logboek van belangrijke handelingen (bijvoorbeeld wie een les wijzigde), voor de veiligheid",
-          "als je de telefoon-app gebruikt en meldingen toestaat: het push-adres van de app op je telefoon, om lesherinneringen te sturen. Het wordt verwijderd als je uitlogt of de app verwijdert",
+          "als je meldingen aanzet in de telefoon-app of in je browser: het push-adres van de app of browser op je telefoon, om lesherinneringen te sturen. Het wordt verwijderd als je uitlogt, herinneringen uitzet of de app verwijdert",
         ],
         "We vragen niet naar gezondheidsgegevens, je burgerservicenummer (BSN) of identiteitsbewijzen, en we volgen je locatie niet (geen gps). Instructeurs wordt gevraagd geen gezondheidsinformatie in notities te zetten.",
       ],
@@ -182,7 +182,7 @@ const nl: PrivacyText = {
           "Railway: hosting van de app en de database, in een datacenter in de EU",
           "Resend: verzenden van e-mails (Amerikaans bedrijf; doorgifte op basis van het EU-VS Data Privacy Framework of standaardcontractbepalingen)",
           "Stripe: alleen als je rijschool online betalingen gebruikt. Stripe is daarnaast zelf verantwoordelijk voor betaalgegevens",
-          "Google (Firebase Cloud Messaging) en Apple (Apple Push Notification service): alleen als je meldingen toestaat in de telefoon-app; zij bezorgen de tekst van de herinnering op je telefoon",
+          "Google (Firebase Cloud Messaging) en Apple (Apple Push Notification service): alleen als je meldingen toestaat in de telefoon-app; zij bezorgen de tekst van de herinnering op je telefoon. In een browser doet de pushdienst van de maker van je browser dit (Google voor Chrome, Apple voor Safari, Mozilla voor Firefox); de tekst is versleuteld, zodat alleen jouw browser hem kan lezen",
           "PDOK (Nederlandse overheid): een adres opzoeken dat je intypt, om reistijd tussen lessen te plannen. Alleen het adres wordt verstuurd",
         ],
         "Je rijschool en haar instructeurs zien alleen de gegevens van hun eigen rijschool. Andere rijscholen kunnen ze niet zien.",
@@ -221,7 +221,7 @@ const nl: PrivacyText = {
       id: "cookies",
       title: "Cookies",
       body: [
-        "De app gebruikt alleen twee cookies die nodig zijn om te werken: dsa_session houdt je ingelogd (hoogstens 14 dagen) en lang onthoudt je taal (1 jaar). In de telefoon-apps zorgt een derde, push_token, ervoor dat de server bij uitloggen stopt met meldingen naar die telefoon. Er zijn geen analytische, reclame- of trackingcookies en geen cookies van andere bedrijven, dus we vragen geen toestemming voor cookies.",
+        "De app gebruikt alleen twee cookies die nodig zijn om te werken: dsa_session houdt je ingelogd (hoogstens 14 dagen) en lang onthoudt je taal (1 jaar). Als je meldingen aanzet (in de telefoon-app of de browser), zorgt een derde, push_token, ervoor dat de server bij uitloggen stopt met meldingen naar die telefoon. Er zijn geen analytische, reclame- of trackingcookies en geen cookies van andere bedrijven, dus we vragen geen toestemming voor cookies.",
       ],
     },
     {
@@ -263,7 +263,7 @@ const ar: PrivacyText = {
           "الفواتير والمدفوعات ورصيد الدروس",
           "الرسائل والبريد الذي أرسله التطبيق إليك، ووقت تسجيل دخولك",
           "سجلّ بالإجراءات المهمة (مثلاً من عدّل درساً)، لأغراض الأمان",
-          "إذا استخدمت تطبيق الهاتف وسمحت بالإشعارات: عنوان الإشعارات الخاص بالتطبيق على هاتفك، لإرسال تذكيرات الدروس. يُحذف عند تسجيل الخروج أو حذف التطبيق",
+          "إذا فعّلت الإشعارات في تطبيق الهاتف أو في المتصفح: عنوان الإشعارات الخاص بالتطبيق أو المتصفح على هاتفك، لإرسال تذكيرات الدروس. يُحذف عند تسجيل الخروج أو إيقاف التذكيرات أو حذف التطبيق",
         ],
         "لا نطلب بيانات صحية ولا رقم الخدمة المدنية (BSN) ولا وثائق هوية، ولا نتتبّع موقعك (لا GPS). ويُطلب من المدرّبين ألا يكتبوا معلومات صحية في الملاحظات.",
       ],
@@ -290,7 +290,7 @@ const ar: PrivacyText = {
           "Railway: استضافة التطبيق وقاعدة البيانات، في مركز بيانات داخل الاتحاد الأوروبي",
           "Resend: إرسال البريد الإلكتروني (شركة أمريكية؛ النقل بموجب إطار خصوصية البيانات بين الاتحاد الأوروبي والولايات المتحدة أو البنود التعاقدية القياسية)",
           "Stripe: فقط إذا كانت مدرستك تقبل الدفع الإلكتروني، وStripe مسؤولة بنفسها أيضاً عن بيانات الدفع",
-          "Google (Firebase Cloud Messaging) وApple (خدمة إشعارات Apple): فقط إذا سمحت بالإشعارات في تطبيق الهاتف؛ وهما توصلان نص التذكير إلى هاتفك",
+          "Google (Firebase Cloud Messaging) وApple (خدمة إشعارات Apple): فقط إذا سمحت بالإشعارات في تطبيق الهاتف؛ وهما توصلان نص التذكير إلى هاتفك. وفي المتصفح تقوم بذلك خدمة الإشعارات لدى الشركة المصنّعة لمتصفحك (Google لـ Chrome وApple لـ Safari وMozilla لـ Firefox)، ويكون النص مشفّراً فلا يقرؤه إلا متصفحك",
           "PDOK (الحكومة الهولندية): البحث عن عنوان تكتبه لحساب وقت التنقّل بين الدروس، ولا يُرسل إلا العنوان",
         ],
         "مدرستك ومدرّبوها يرون بيانات مدرستهم فقط، ولا تستطيع المدارس الأخرى رؤيتها.",
@@ -329,7 +329,7 @@ const ar: PrivacyText = {
       id: "cookies",
       title: "ملفات تعريف الارتباط (الكوكيز)",
       body: [
-        "يستخدم التطبيق ملفّين فقط يحتاجهما ليعمل: dsa_session يبقيك مسجّلاً (14 يوماً كحدّ أقصى)، وlang يتذكّر لغتك (سنة واحدة). وفي تطبيقات الهاتف يوجد ملف ثالث، push_token، يسمح للخادم بإيقاف الإشعارات إلى ذلك الهاتف عند تسجيل الخروج. لا توجد ملفات تحليل أو إعلانات أو تتبّع، ولا ملفات لشركات أخرى، لذلك لا نطلب موافقتك على الكوكيز.",
+        "يستخدم التطبيق ملفّين فقط يحتاجهما ليعمل: dsa_session يبقيك مسجّلاً (14 يوماً كحدّ أقصى)، وlang يتذكّر لغتك (سنة واحدة). وإذا فعّلت الإشعارات (في تطبيق الهاتف أو في المتصفح) يوجد ملف ثالث، push_token، يسمح للخادم بإيقاف الإشعارات إلى ذلك الهاتف عند تسجيل الخروج. لا توجد ملفات تحليل أو إعلانات أو تتبّع، ولا ملفات لشركات أخرى، لذلك لا نطلب موافقتك على الكوكيز.",
       ],
     },
     {

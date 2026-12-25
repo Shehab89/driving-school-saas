@@ -26,12 +26,26 @@ if it is red, press **Rollback** on the previous deploy in Railway.
 3. Try the change on the dev server yourself (the orange band on every page
    says it is the test server).
 4. Open a pull request **`develop` → `production`** and merge it when
-   `production-gate` is green (it waits up to 40 minutes for the dev stage).
+   `production-gate` and `pipeline/dev` are green (pipeline/dev turns green a few minutes after the dev deploy).
    Use "Create a merge commit", not squash or rebase: those change the commit
    and the gate then refuses it.
 5. Railway deploys `production`. "Production check" confirms the live server.
 
 Hotfix: the same path, only faster. There is no way around dev, on purpose.
+
+## When something is stuck
+
+- **Dev deploy shows "skipped" in Railway / `pipeline/dev` never appears.** Railway's
+  Wait for CI skips a deploy as soon as any Actions run on that commit fails, even
+  a runner hiccup (for example "Docker pull failed" for the Postgres service).
+  Re-run the failed job in GitHub, then in Railway (environment `dev`, service
+  `drivedesk`) press **Redeploy** on the latest deployment, or merge the next
+  change into `develop`. Then run "Dev stage" by hand (Actions → Dev stage →
+  Run workflow) if it did not start on its own.
+- **`pipeline/dev` is red.** The dev server did not report the new commit or a
+  main page failed; the run log of "Dev stage" says which.
+- No check may ever wait for the dev deploy: that check would run on the same
+  commit and Railway would wait for it forever.
 
 ## Files
 

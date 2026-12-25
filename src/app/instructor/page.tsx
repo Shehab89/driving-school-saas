@@ -20,6 +20,7 @@ import { ChartTable, ColumnChart } from "@/components/charts";
 import { TopicTags } from "@/components/topic-picker";
 import { topicsForLessons } from "@/server/services/topics";
 import { lessonLabel } from "@/lib/lesson-label";
+import { isSchoolStaff } from "@/lib/rbac";
 
 async function becomeInstructor() {
   "use server";
@@ -39,6 +40,7 @@ export default async function InstructorToday({ searchParams }: { searchParams: 
         <h1>{t("instructor.noProfile")}</h1>
         <p>{t("instructor.noProfileText")}</p>
         <form action={becomeInstructor}><button className="primary">{t("instructor.createCalendar")}</button></form>
+        {isSchoolStaff(actor.role) && <p><Link className="button block" href="/instructor/school">{t("instructor.staff.openSchool")}</Link></p>}
       </div>
     );
   }
