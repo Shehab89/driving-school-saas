@@ -30,6 +30,21 @@ async function main() {
   try {
     const existing = await client.query("SELECT 1 FROM users WHERE school_id IS NULL AND email = $1", [email]);
     if (existing.rowCount) {
+      // Break-glass: the only admin lost both phone and recovery codes. Set
+      // PLATFORM_ADMIN_RESET_2FA=1 for one deploy, sign in, set it up again, then remove the variable.
+      if (process.env.PLATFORM_ADMIN_RESET_2FA === "1") {
+        await client.query(
+          `UPDATE users SET mfa_secret_enc = NULL, mfa_enabled_at = NULL, mfa_last_step = NULL, mfa_recovery = '{}', token_version = token_version + 1
+            WHERE school_id IS NULL AND email = $1`,
+          [email],
+        );
+        await client.query(
+          `INSERT INTO audit_logs (school_id, actor_type, actor_user_id, action, entity_type, entity_id) SELECT NULL, 'system', id, 'support.mfa_reset', 'user', id FROM users WHERE school_id IS NULL AND email = $1`,
+          [email],
+        );
+        console.error("[bootstrap] two-step sign-in of the platform admin was reset (remove PLATFORM_ADMIN_RESET_2FA now)");
+        return;
+      }
       console.error("[bootstrap] platform admin already exists");
       return;
     }

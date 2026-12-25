@@ -372,6 +372,27 @@ export async function runAllJobs() {
       log.error("job.failed", { job: name, err });
     }
     log.debug("job.done", { job: name, ms: Date.now() - started });
+    const r = results[name] as { error?: string } | undefined;
+    await recordHeartbeat(name, Date.now() - started, r && typeof r === "object" && "error" in r ? String(r.error) : null);
   }
   return { ok: failed === 0, ...results };
+}
+
+/** Last run of each job, for the platform health page. Never lets a bookkeeping failure stop the jobs. */
+async function recordHeartbeat(name: string, ms: number, error: string | null) {
+  try {
+    await withPlatform((tx) =>
+      tx.query(
+        `INSERT INTO job_heartbeats (name, last_run_at, last_ok_at, last_error, last_ms, runs, failures)
+         VALUES ($1, now(), CASE WHEN $3::text IS NULL THEN now() END, $3, $2, 1, CASE WHEN $3::text IS NULL THEN 0 ELSE 1 END)
+         ON CONFLICT (name) DO UPDATE SET last_run_at = now(),
+           last_ok_at = CASE WHEN $3::text IS NULL THEN now() ELSE job_heartbeats.last_ok_at END,
+           last_error = $3, last_ms = $2, runs = job_heartbeats.runs + 1,
+           failures = job_heartbeats.failures + CASE WHEN $3::text IS NULL THEN 0 ELSE 1 END`,
+        [name, ms, error?.slice(0, 500) ?? null],
+      ),
+    );
+  } catch (err) {
+    log.warn("job.heartbeat_failed", { job: name, err });
+  }
 }

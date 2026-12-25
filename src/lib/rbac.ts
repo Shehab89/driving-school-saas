@@ -94,6 +94,8 @@ export interface Actor {
   email: string;
   instructorId: string | null;
   studentId: string | null;
+  /** Two-factor sign-in is on for this account (absent in tests and system contexts = off). */
+  mfaEnabled?: boolean;
 }
 
 /** A tenant-bound actor (everyone except SaaS admins). */

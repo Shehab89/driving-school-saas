@@ -86,6 +86,9 @@ async function main() {
   await withPlatform((tx) =>
     tx.query(`INSERT INTO users (school_id, role, email, password_hash, status, locale) VALUES (NULL,'saas_admin','admin@platform.test',$1,'active','en') ON CONFLICT DO NOTHING`, [hash]),
   );
+  // Demo and test data only: the demo platform admin signs in without two-step sign-in.
+  // A real deployment keeps the default (required for platform admins).
+  await withPlatform((tx) => tx.query(`UPDATE platform_settings SET require_mfa_platform = false WHERE id = 1`));
 
   // ---------------------------------------------------------------- school A
   const school = await createSchool(

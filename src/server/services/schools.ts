@@ -93,7 +93,7 @@ export async function createSchool(raw: z.input<typeof createSchoolSchema>, crea
     const plan = await one<{ id: string }>(tx, `SELECT id FROM plans WHERE code = $1`, [input.planCode]);
     if (plan) {
       await tx.query(
-        `INSERT INTO school_subscriptions (school_id, plan_id, status, trial_ends_at) VALUES ($1,$2,'trialing', now() + interval '30 days')`,
+        `INSERT INTO school_subscriptions (school_id, plan_id, status, trial_ends_at) VALUES ($1,$2,'trialing', now() + make_interval(days => COALESCE((SELECT default_trial_days FROM platform_settings WHERE id = 1), 30)))`,
         [s.id, plan.id],
       );
     }

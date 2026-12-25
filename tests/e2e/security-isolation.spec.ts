@@ -379,7 +379,7 @@ test("role boundaries: every office page refuses instructors and students; platf
     ["anna@abc.test", "student", office],
     ["john@abc.test", "instructor", office],
     ["office@abc.test", "", [...ownerOnly, "/platform", "/platform/audit"]],
-    ["owner@abc.test", "", ["/platform", "/platform/audit"]],
+    ["owner@abc.test", "", ["/platform", "/platform/audit", "/platform/schools", "/platform/plans", "/platform/team", "/platform/settings", "/platform/health"]],
   ] as const) {
     const { ctx, page } = await as(browser, email, app);
     for (const p of pages) {

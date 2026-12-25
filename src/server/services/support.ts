@@ -68,7 +68,7 @@ async function platformAudit(tx: Tx, schoolId: string | null, adminUserId: strin
 }
 
 /** School detail for the platform console. Aggregates always; detail only under an active grant. */
-export async function platformSchoolDetail(schoolId: string, adminUserId: string) {
+export async function platformSchoolDetail(schoolId: string, adminUserId: string, opts: { withSupport?: boolean } = {}) {
   return withPlatform(async (tx) => {
     const school = await one<{ id: string; name: string; slug: string; status: string; timezone: string; currency: string; created_at: Date; closed_at: Date | null; email: string | null; phone: string | null }>(
       tx,
@@ -104,7 +104,7 @@ export async function platformSchoolDetail(schoolId: string, adminUserId: string
       failedNotifications: Array<{ created_at: Date; type: string; last_error: string | null; attempts: number }>;
       settings: Record<string, unknown> | null;
     } = null;
-    if (grant) {
+    if (grant && opts.withSupport !== false) {
       support = {
         team: await many(tx, `SELECT email, role, status, last_login_at FROM users WHERE school_id = $1 AND role <> 'student' ORDER BY role, email`, [schoolId]),
         auditTrail: await many(tx, `SELECT created_at, action, entity_type, actor_type FROM audit_logs WHERE school_id = $1 ORDER BY created_at DESC LIMIT 50`, [schoolId]),
